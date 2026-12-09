@@ -7,10 +7,11 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 
+from api import bitacora
 from api.config import Settings, get_settings
 from api.db import crear_esquema, crear_fabrica, crear_motor
 from api.modelos import Usuario
-from api.rutas import auth, inmuebles, plan, zonas
+from api.rutas import admin, auth, capas, inmuebles, plan, publico, zonas
 from api.seguridad import hashear_clave
 
 
@@ -38,6 +39,7 @@ def create_app(settings: Settings | None = None, *, crear_en_arranque: bool = Tr
         if crear_en_arranque:
             crear_esquema(motor)
             crear_admin_inicial(fabrica, settings)
+            bitacora.purgar(fabrica)
         yield
         motor.dispose()
 
@@ -48,7 +50,7 @@ def create_app(settings: Settings | None = None, *, crear_en_arranque: bool = Tr
         app.add_middleware(CORSMiddleware, allow_origins=settings.origenes_cors, allow_credentials=True,
                            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
                            allow_headers=["Content-Type", "X-CSRF-Token"])
-    for modulo in (auth, inmuebles, zonas, plan):
+    for modulo in (auth, inmuebles, zonas, plan, publico, capas, admin):
         app.include_router(modulo.router)
     return app
 

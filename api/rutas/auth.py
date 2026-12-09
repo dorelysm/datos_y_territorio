@@ -1,21 +1,26 @@
 """Autenticación: login, logout, sesión actual y aceptación del aviso de privacidad."""
 from __future__ import annotations
 
+from datetime import timedelta
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from api.config import Settings
 from api.db import get_db
 from api.esquemas import LoginEntrada, Mensaje, SesionSalida, UsuarioSalida
-from api.modelos import Sesion, Usuario, ahora
+from api.modelos import IntentoLogin, Sesion, Usuario, ahora
 from api.seguridad import (
-    COOKIE_SESION, crear_sesion, get_settings_app, revocar_sesion, sesion_actual, verificar_clave,
+    COOKIE_SESION, crear_sesion, get_settings_app, ip_cliente, revocar_sesion, sesion_actual, verificar_clave,
 )
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 MENSAJE_LOGIN = "Usuario o clave incorrectos."
+MAX_INTENTOS = 5
+VENTANA_INTENTOS = timedelta(minutes=15)
+MENSAJE_BLOQUEO = "Demasiados intentos fallidos. Espera 15 minutos antes de volver a intentarlo."
 
 
 def _salida(sesion: Sesion, usuario: Usuario) -> SesionSalida:
@@ -25,14 +30,26 @@ def _salida(sesion: Sesion, usuario: Usuario) -> SesionSalida:
 
 @router.post("/login", response_model=SesionSalida,
              summary="Iniciar sesión", description="Rol requerido: ninguno (público). "
-             "Pone la cookie de sesión HttpOnly y devuelve el token CSRF para la cabecera X-CSRF-Token.")
-def login(datos: LoginEntrada, response: Response, db: Session = Depends(get_db),
+             "Tras 5 intentos fallidos por usuario e IP en 15 minutos responde 429 con Retry-After. Pone la cookie de sesión HttpOnly y devuelve el token CSRF para la cabecera X-CSRF-Token.")
+def login(datos: LoginEntrada, request: Request, response: Response, db: Session = Depends(get_db),
           settings: Settings = Depends(get_settings_app)):
+    ip = ip_cliente(request, settings)
+    desde = ahora() - VENTANA_INTENTOS
+    clave = (IntentoLogin.username == datos.username, IntentoLogin.ip == ip, IntentoLogin.fecha > desde)
+    fallos = db.scalar(select(func.count()).select_from(IntentoLogin).where(*clave)) or 0
+    if fallos >= MAX_INTENTOS:
+        primero = db.scalar(select(func.min(IntentoLogin.fecha)).where(*clave))
+        espera = max(1, int((primero + VENTANA_INTENTOS - ahora()).total_seconds()))
+        raise HTTPException(status_code=429, detail=MENSAJE_BLOQUEO, headers={"Retry-After": str(espera)})
     usuario = db.scalar(select(Usuario).where(Usuario.username == datos.username))
     # Se verifica siempre (con hash falso si no existe) para no revelar si el usuario existe.
     valida = verificar_clave(datos.password, usuario.password_hash if usuario else None)
     if not (valida and usuario and usuario.activo):
+        db.execute(delete(IntentoLogin).where(IntentoLogin.fecha < desde))
+        db.add(IntentoLogin(username=datos.username, ip=ip))
+        db.commit()
         raise HTTPException(status_code=401, detail=MENSAJE_LOGIN)
+    db.execute(delete(IntentoLogin).where(IntentoLogin.username == datos.username, IntentoLogin.ip == ip))
     token, sesion = crear_sesion(db, usuario, settings)
     response.set_cookie(COOKIE_SESION, token, httponly=True, samesite="lax", secure=settings.es_prod,
                         max_age=settings.SESSION_HOURS * 3600, path="/")

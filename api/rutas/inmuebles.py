@@ -1,14 +1,16 @@
 """Inmuebles (atributos físicos y totales de población). Sin datos de hogares."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from api import bitacora
+from api.config import Settings
 from api.db import get_db
 from api.esquemas import InmuebleBasico, InmuebleDetalle, PaginaInmuebles, PoblacionSalida
-from api.modelos import Inmueble, PoblacionInmueble
-from api.seguridad import requiere_rol
+from api.modelos import Inmueble, PoblacionInmueble, Usuario
+from api.seguridad import get_settings_app, ip_cliente, requiere_rol
 
 router = APIRouter(prefix="/api/inmuebles", tags=["inmuebles"],
                    dependencies=[Depends(requiere_rol("analista", "administrador"))])
@@ -41,8 +43,10 @@ def listar(db: Session = Depends(get_db), limit: int = Query(50, ge=1, le=500), 
 
 @router.get("/{id_inmueble}", response_model=InmuebleDetalle, summary="Detalle de un inmueble",
             description="Rol requerido: analista o administrador. Incluye los totales de población "
-            "del inmueble; los datos de hogares no se exponen.")
-def detalle(id_inmueble: str, db: Session = Depends(get_db)):
+            "del inmueble; los datos de hogares no se exponen. Cada consulta queda en la bitácora.")
+def detalle(id_inmueble: str, request: Request, db: Session = Depends(get_db),
+            usuario: Usuario = Depends(requiere_rol("analista", "administrador")),
+            settings: Settings = Depends(get_settings_app)):
     fila = db.execute(
         select(Inmueble, func.ST_Y(Inmueble.geom), func.ST_X(Inmueble.geom))
         .where(Inmueble.id_inmueble == id_inmueble)).first()
@@ -50,5 +54,7 @@ def detalle(id_inmueble: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Inmueble no encontrado.")
     salida = _con_coords(*fila, esquema=InmuebleDetalle)
     pob = db.get(PoblacionInmueble, id_inmueble)
+    bitacora.registrar(db, "consulta_inmueble_poblacion", usuario_id=usuario.id, objeto=id_inmueble,
+                       ip=ip_cliente(request, settings))
     salida.poblacion = PoblacionSalida.model_validate(pob) if pob else None
     return salida

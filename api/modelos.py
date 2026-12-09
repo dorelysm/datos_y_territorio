@@ -271,3 +271,13 @@ class VersionDatos(Base):
     usuario_id: Mapped[int | None] = mapped_column(Integer)
     origen: Mapped[str] = mapped_column(String(200))
     detalle = mapped_column(JSON)
+
+
+class IntentoLogin(Base):
+    """Intentos de inicio de sesión fallidos (límite por usuario e IP)."""
+    __tablename__ = "intentos_login"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    username: Mapped[str] = mapped_column(String(60))
+    ip: Mapped[str] = mapped_column(String(64))
+    fecha: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+    __table_args__ = (Index("ix_intentos_login_clave", "username", "ip", "fecha"),)
