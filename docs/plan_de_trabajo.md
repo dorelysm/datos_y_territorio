@@ -11,14 +11,14 @@ Este plan reúne todo lo necesario para terminar "Datos y territorio" en los dos
 | F0 Preparación | Tener idea, SRS, antecedentes, prueba de QVAC y datos limpios | 4 | 4/4 hechas |
 | F1 Modelo de riesgo | Calcular, validar y documentar el puntaje explicable por inmueble | 10 | 0/10 hechas |
 | F2 Plan de prevención | Asignar medidas, orden, meta de reducción y costeo | 8 | 0/8 hechas |
-| F3 Base de datos y API | Guardar datos, exponer la API y controlar el acceso por rol | 13 | 0/13 hechas |
+| F3 Base de datos y API | Guardar datos, exponer la API y controlar el acceso por rol | 13 | 13/13 hechas |
 | F4 Interfaz web | Mapa, listas, fichas, vista ciudadana y accesibilidad | 11 | 0/11 hechas |
 | F5 Despliegue | Publicar en Railway con HTTPS y secretos fuera del repositorio | 4 | 0/4 hechas |
 | F6 IA con QVAC (Atlas) | Asistente con herramientas, ficha familiar y pruebas | 7 | 1/7 hechas |
 | F7 Bonus Territorios | Alerta por lluvia, notificaciones, ficha imprimible y datos externos | 6 | 0/6 hechas |
 | F8 App de campo con Pears | Visitas sin conexión, sincronización P2P y distribución | 7 | 1/7 hechas |
 | F9 Entregables y cierre | README, diagramas, documento de integración, pitch y repositorio | 7 | 1/7 hechas |
-| **Total** | | **77** | **5/77 hechas** |
+| **Total** | | **77** | **18/77 hechas** |
 
 ## F0 Preparación
 
@@ -61,19 +61,19 @@ Este plan reúne todo lo necesario para terminar "Datos y territorio" en los dos
 
 | ID | Tarea | Requisitos | Prioridad | Depende de | Responsable | Estado |
 |---|---|---|---|---|---|---|
-| T-23 | Crear el esquema en PostgreSQL + PostGIS, con los datos de hogares en tabla aparte, y cargar los datos limpios | DR-003 | Debe | T-20 | por asignar | [ ] |
-| T-24 | Cifrar las columnas sensibles de hogares y guardar las claves de usuario con hash | NFR-018, NFR-004 | Debe | T-23 | por asignar | [ ] |
-| T-25 | Implementar la API REST con FastAPI y su documentación OpenAPI | IR-001 | Debe | T-23 | por asignar | [ ] |
-| T-26 | Publicar las capas GeoJSON con metadatos mínimos (fuente, fecha, licencia, nivel de agregación) | IR-002 | Debe | T-25 | por asignar | [ ] |
-| T-27 | Implementar el inicio de sesión por rol y el control de acceso en la API | FR-031, NFR-005 | Debe | T-24, T-25 | por asignar | [ ] |
-| T-28 | Implementar la gestión de usuarios y roles | FR-034 | Debe | T-27 | por asignar | [ ] |
-| T-29 | Registrar la bitácora de accesos y definir su retención | FR-037, DR-005 | Debería | T-27 | por asignar | [ ] |
-| T-30 | Ocultar los conteos menores de 5 y minimizar los datos en las vistas públicas | NFR-015, NFR-006 | Debe | T-25 | por asignar | [ ] |
-| T-31 | Implementar la consulta ciudadana por dirección, con límite de consultas | FR-033, NFR-007 | Debería | T-29, T-30 | por asignar | [ ] |
-| T-32 | Registrar el estado de seguimiento por inmueble | FR-024 | Debería | T-23, T-27 | por asignar | [ ] |
-| T-33 | Implementar la carga y actualización de datos | FR-035 | Debería | T-04, T-23 | por asignar | [ ] |
-| T-34 | Permitir el ajuste de pesos y umbrales | FR-036 | Debería | T-07, T-27 | por asignar | [ ] |
-| T-35 | Ejecutar las pruebas TC-006 y TC-011 | TC-006, TC-011 | Debe | T-24, T-27, T-30 | por asignar | [ ] |
+| T-23 | Crear el esquema en PostgreSQL + PostGIS, con los datos de hogares en tabla aparte, y cargar los datos limpios | DR-003 | Debe | T-20 | por asignar | [x] |
+| T-24 | Cifrar las columnas sensibles de hogares y guardar las claves de usuario con hash | NFR-018, NFR-004 | Debe | T-23 | por asignar | [x] |
+| T-25 | Implementar la API REST con FastAPI y su documentación OpenAPI | IR-001 | Debe | T-23 | por asignar | [x] |
+| T-26 | Publicar las capas GeoJSON con metadatos mínimos (fuente, fecha, licencia, nivel de agregación) | IR-002 | Debe | T-25 | por asignar | [x] |
+| T-27 | Implementar el inicio de sesión por rol y el control de acceso en la API | FR-031, NFR-005 | Debe | T-24, T-25 | por asignar | [x] |
+| T-28 | Implementar la gestión de usuarios y roles | FR-034 | Debe | T-27 | por asignar | [x] |
+| T-29 | Registrar la bitácora de accesos y definir su retención | FR-037, DR-005 | Debería | T-27 | por asignar | [x] |
+| T-30 | Ocultar los conteos menores de 5 y minimizar los datos en las vistas públicas | NFR-015, NFR-006 | Debe | T-25 | por asignar | [x] |
+| T-31 | Implementar la consulta ciudadana por dirección, con límite de consultas | FR-033, NFR-007 | Debería | T-29, T-30 | por asignar | [x] |
+| T-32 | Registrar el estado de seguimiento por inmueble | FR-024 | Debería | T-23, T-27 | por asignar | [x] |
+| T-33 | Implementar la carga y actualización de datos | FR-035 | Debería | T-04, T-23 | por asignar | [x] |
+| T-34 | Permitir el ajuste de pesos y umbrales | FR-036 | Debería | T-07, T-27 | por asignar | [x] |
+| T-35 | Ejecutar las pruebas TC-006 y TC-011 | TC-006, TC-011 | Debe | T-24, T-27, T-30 | por asignar | [x] |
 
 ## F4 Interfaz web
 
