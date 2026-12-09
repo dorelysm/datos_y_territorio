@@ -102,10 +102,12 @@ def _cargar_zonas(db: Session, ruta: Path) -> tuple[int, int]:
 
 
 def cargar(db: Session, settings: Settings, directorio: Path = DIR_PROCESADOS,
-           origen: str = "api.carga") -> dict[str, int]:
+           origen: str = "api.carga", usuario_id: int | None = None,
+           archivos: list[str] | None = None) -> dict[str, int]:
     """Carga los archivos de `directorio`. Devuelve los conteos por tabla."""
     fernet = crear_fernet(settings)
     conteos: dict[str, int] = {}
+    # Todo ocurre en la sesión `db` y se confirma una sola vez al final; si algo falla, se revierte.
 
     conteos["zonas"], conteos["cauces"] = _cargar_zonas(db, directorio / "zonas_amenaza.geojson")
 
@@ -154,7 +156,8 @@ def cargar(db: Session, settings: Settings, directorio: Path = DIR_PROCESADOS,
             db.add_all(modelo(**fila) for fila in filas)
             conteos[tabla] = len(filas)
 
-    db.add(m.VersionDatos(origen=origen, detalle=conteos))
+    detalle = {**conteos, "archivos": archivos} if archivos else conteos
+    db.add(m.VersionDatos(origen=origen, usuario_id=usuario_id, detalle=detalle))
     db.commit()
     return conteos
 

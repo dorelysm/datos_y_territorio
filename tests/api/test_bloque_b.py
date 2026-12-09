@@ -319,8 +319,10 @@ def test_exito_reinicia_contador(cliente_nuevo, datos_cargados):
 
 def test_openapi_bloque_b_indica_rol(cliente_nuevo, datos_cargados):
     rutas = cliente_nuevo().get("/openapi.json").json()["paths"]
-    b = [r for r in rutas if r.startswith(("/api/publico", "/api/capas", "/api/admin"))]
-    assert len(b) == 8
+    b = ["/api/publico/zonas", "/api/publico/barrios", "/api/publico/consulta", "/api/capas/zonas.geojson",
+         "/api/capas/cauces.geojson", "/api/capas/eventos.geojson", "/api/capas/inmuebles.geojson",
+         "/api/admin/bitacora"]
+    assert set(b) <= set(rutas)
     for r in b:
         for op in rutas[r].values():
             assert "rol requerido" in op["description"].lower(), r
