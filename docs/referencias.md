@@ -8,7 +8,7 @@ Registro único de fuentes del proyecto. Cada referencia nueva se agrega aquí, 
 |---|---|
 | Hackatón Territorios Inteligentes — Reto Prevención del Riesgo v3 (`Hackaton Territorios Inteligentes - Reto Prevencion del Riesgo v3 (1).docx`) | Alcance, criterios y entregables (idea.md, secciones 1–8) |
 | Tether Caribe Hack 2026 — QVAC challenge v2 (`[Tether Caribe Hack 2026] QVAC challenge_v2_1796833987993.pdf`) | Reglas de IA local, Pears y criterios (idea.md, sección 9) |
-| Sample de datos sintéticos del reto (`sample_datos_reto_prevencion (1)/`, con su README y diccionario de datos) | Limpieza, modelo y plan |
+| Sample de datos sintéticos del reto (`data/raw/`, con su README y diccionario de datos) | Limpieza, modelo y plan |
 
 ## Normativa citada
 
