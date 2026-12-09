@@ -13,7 +13,7 @@ keywords: [requerimientos, SRS, gestión del riesgo, Barranquilla, QVAC, Pears, 
 subject: "Especificación de requerimientos de Datos y territorio"
 palette: ocean
 fonts: plex
-compliance: accessible
+compliance: none
 citations:
   style: ieee
   bib: references.bib
