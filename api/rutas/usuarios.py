@@ -7,6 +7,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from api import bitacora
@@ -91,14 +92,18 @@ def listar(db: Session = Depends(get_db), _: Usuario = Depends(solo_admin),
              "caracteres; el nombre de usuario es único sin distinguir mayúsculas.")
 def crear(datos: UsuarioNuevo, request: Request, db: Session = Depends(get_db),
           admin: Usuario = Depends(solo_admin), settings: Settings = Depends(get_settings_app)):
-    if db.scalar(select(Usuario.id).where(func.lower(Usuario.username) == datos.username.lower())):
+    nombre = datos.username.lower()  # se guarda en minúsculas
+    if db.scalar(select(Usuario.id).where(func.lower(Usuario.username) == nombre)):
         raise HTTPException(status_code=409, detail="Ya existe un usuario con ese nombre.")
-    usuario = Usuario(username=datos.username, rol=datos.rol, password_hash=hashear_clave(datos.password))
+    usuario = Usuario(username=nombre, rol=datos.rol, password_hash=hashear_clave(datos.password))
     db.add(usuario)
-    db.flush()
-    db.commit()
-    bitacora.registrar(db, "usuario_crear", usuario_id=admin.id, objeto=usuario.username,
+    bitacora.registrar(db, "usuario_crear", usuario_id=admin.id, objeto=nombre,
                        ip=ip_cliente(request, settings), detalle=f"rol={usuario.rol}")
+    try:
+        db.commit()  # el usuario y su entrada de bitácora se confirman juntos
+    except IntegrityError as exc:  # carrera con otra creación del mismo nombre
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Ya existe un usuario con ese nombre.") from exc
     return usuario
 
 
@@ -132,7 +137,7 @@ def modificar(id_usuario: int, datos: UsuarioCambio, request: Request, db: Sessi
         usuario.password_hash = hashear_clave(datos.password)
         _revocar_sesiones(db, usuario.id)
         cambios.append("clave reiniciada")
-    db.commit()
     bitacora.registrar(db, "usuario_modificar", usuario_id=admin.id, objeto=usuario.username,
                        ip=ip_cliente(request, settings), detalle="; ".join(cambios) or "sin cambios")
+    db.commit()
     return usuario

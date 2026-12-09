@@ -29,6 +29,7 @@ from api.db import crear_esquema, crear_fabrica, crear_motor
 from api.seguridad import cifrar, crear_fernet
 
 DIR_PROCESADOS = RAIZ / "data" / "processed"
+CLAVE_DESACTUALIZADO = "resultados_desactualizados"  # fila de `parametros`: existe si los resultados están obsoletos
 
 
 def _convertir(valor: str, tipo):
@@ -103,8 +104,12 @@ def _cargar_zonas(db: Session, ruta: Path) -> tuple[int, int]:
 
 def cargar(db: Session, settings: Settings, directorio: Path = DIR_PROCESADOS,
            origen: str = "api.carga", usuario_id: int | None = None,
-           archivos: list[str] | None = None) -> dict[str, int]:
-    """Carga los archivos de `directorio`. Devuelve los conteos por tabla."""
+           archivos: list[str] | None = None, confirmar: bool = True,
+           raw: Path | None = None) -> dict[str, int]:
+    """Carga los archivos de `directorio`. Devuelve los conteos por tabla.
+
+    costos_referencia.csv se busca en `directorio` y, si no está, en `raw` (por defecto data/raw).
+    Con confirmar=False no hace commit: el llamador confirma junto con otros cambios."""
     fernet = crear_fernet(settings)
     conteos: dict[str, int] = {}
     # Todo ocurre en la sesión `db` y se confirma una sola vez al final; si algo falla, se revierte.
@@ -113,11 +118,17 @@ def cargar(db: Session, settings: Settings, directorio: Path = DIR_PROCESADOS,
 
     campos_poblacion = ("num_hogares", "num_personas", "menores_5", "adultos_mayores",
                         "personas_discapacidad")
+    # (menores_5, adultos_mayores y personas_discapacidad se cifran; los demás quedan en claro)
     filas = _leer_csv(directorio / "inmuebles_limpios.csv", m.Inmueble, extra=("latitud", "longitud") + campos_poblacion)
     poblacion = m.PoblacionInmueble.__table__.columns
+    poblacion = {k: poblacion[k] for k in ("num_hogares", "num_personas")} | {
+        k: None for k in m.COLUMNAS_POBLACION_CIFRADAS}
     pobs = []
     for fila in filas:
-        pob = {k: _convertir(str(fila.pop(k) or ""), poblacion[k].type) for k in campos_poblacion}
+        pob = {k: _convertir(str(fila.pop(k) or ""), poblacion[k].type)
+               for k in campos_poblacion if k not in m.COLUMNAS_POBLACION_CIFRADAS}
+        for k in m.COLUMNAS_POBLACION_CIFRADAS:
+            pob[f"{k}_cifrado"] = cifrar(fernet, _convertir(str(fila.pop(k) or ""), Integer()))
         pobs.append({"id_inmueble": fila["id_inmueble"], **pob})
         fila["geom"] = _punto(fila)
     _upsert(db, m.Inmueble, filas)
@@ -145,6 +156,18 @@ def cargar(db: Session, settings: Settings, directorio: Path = DIR_PROCESADOS,
         db.add_all(modelo(**fila) for fila in filas)
         conteos[tabla] = len(filas)
 
+    ruta_costos = directorio / "costos_referencia.csv"
+    if not ruta_costos.exists():
+        ruta_costos = (raw or RAIZ / "data" / "raw") / "costos_referencia.csv"
+    if ruta_costos.exists():
+        db.execute(delete(m.Costo))
+        with ruta_costos.open(encoding="utf-8-sig", newline="") as f:
+            costos = [m.Costo(medida=r["intervencion"].strip(), unidad=(r["unidad"] or "").strip() or None,
+                              costo_unitario_cop=_convertir(r["costo_referencia_cop"], BigInteger()))
+                      for r in csv.DictReader(f)]
+        db.add_all(costos)
+        conteos["costos"] = len(costos)
+
     for tabla, archivo, modelo in (
         ("resultados_riesgo", "resultados_riesgo.csv", m.ResultadoRiesgo),
         ("plan_prevencion", "plan_prevencion.csv", m.PlanPrevencion),
@@ -155,10 +178,15 @@ def cargar(db: Session, settings: Settings, directorio: Path = DIR_PROCESADOS,
             filas = _leer_csv(ruta, modelo)
             db.add_all(modelo(**fila) for fila in filas)
             conteos[tabla] = len(filas)
+            if modelo is m.ResultadoRiesgo:  # resultados nuevos: ya no están desactualizados
+                db.execute(delete(m.Parametro).where(m.Parametro.clave == CLAVE_DESACTUALIZADO))
 
     detalle = {**conteos, "archivos": archivos} if archivos else conteos
     db.add(m.VersionDatos(origen=origen, usuario_id=usuario_id, detalle=detalle))
-    db.commit()
+    if confirmar:
+        db.commit()
+    else:
+        db.flush()
     return conteos
 
 

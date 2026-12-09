@@ -137,9 +137,24 @@ def requiere_rol(*roles: str):
 
 
 def ip_cliente(request: Request, settings: Settings) -> str:
-    """IP de origen; X-Forwarded-For solo se respeta con TRUST_PROXY=true (detrás de Railway)."""
+    """IP de origen. Detrás de un proxy de confianza (TRUST_PROXY=true) se usa X-Real-IP si viene; si no,
+    el salto de X-Forwarded-For que añadió ese proxy: el n-ésimo desde la derecha (TRUSTED_PROXY_HOPS).
+    Los saltos más a la izquierda los puede escribir el cliente y nunca se usan."""
     if settings.TRUST_PROXY:
-        reenviada = request.headers.get("x-forwarded-for")
-        if reenviada:
-            return reenviada.split(",")[0].strip()[:64]
+        real = request.headers.get("x-real-ip", "").strip()
+        if real:
+            return real[:64]
+        saltos = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+        if len(saltos) >= settings.TRUSTED_PROXY_HOPS:
+            return saltos[-settings.TRUSTED_PROXY_HOPS][:64]
     return (request.client.host if request.client else "desconocida")[:64]
+
+
+def get_fernet(settings: Settings = Depends(get_settings_app)) -> Fernet:
+    """Dependencia: cifrador de columnas sensibles (falla con ConfigError si falta la clave)."""
+    return crear_fernet(settings)
+
+
+def huella(settings: Settings, texto: str) -> str:
+    """HMAC-SHA256 (SECRET_KEY) de un texto: permite correlacionar consultas sin guardarlas en claro."""
+    return hmac.new(settings.SECRET_KEY.encode(), texto.encode(), hashlib.sha256).hexdigest()

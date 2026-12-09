@@ -7,12 +7,13 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
+from cryptography.fernet import Fernet
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 RAIZ = Path(__file__).resolve().parents[1]
 
-DATABASE_URL_DEV = "postgresql+psycopg://territorio:territorio_dev@localhost:5433/territorio_previene"
+DATABASE_URL_DEV = "postgresql+psycopg://territorio:territorio_dev@localhost:5435/territorio_previene"
 
 
 class ConfigError(RuntimeError):
@@ -24,6 +25,7 @@ class Settings(BaseSettings):
 
     ENTORNO: str = "dev"
     DATABASE_URL: str = DATABASE_URL_DEV
+    # Clave HMAC para pseudonimizar datos en la bitácora (consultas por dirección); no firma sesiones.
     SECRET_KEY: str = ""
     DATA_ENCRYPTION_KEY: str = ""
     SESSION_HOURS: int = 8
@@ -32,6 +34,8 @@ class Settings(BaseSettings):
     MIN_PUBLIC_COUNT: int = 5
     ADDRESS_SEARCH_LIMIT_PER_HOUR: int = 20
     TRUST_PROXY: bool = False
+    # Saltos de proxy de confianza: se usa el X-Forwarded-For del salto n-ésimo desde la derecha.
+    TRUSTED_PROXY_HOPS: int = 1
     CORS_ORIGINS: str = ""
 
     @property
@@ -57,6 +61,13 @@ class Settings(BaseSettings):
             raise ValueError("ENTORNO debe ser 'dev' o 'prod'")
         if self.SESSION_HOURS < 1:
             raise ValueError("SESSION_HOURS debe ser al menos 1")
+        if self.TRUSTED_PROXY_HOPS < 1:
+            raise ValueError("TRUSTED_PROXY_HOPS debe ser al menos 1")
+        if self.DATA_ENCRYPTION_KEY:
+            try:
+                Fernet(self.DATA_ENCRYPTION_KEY.encode())
+            except (ValueError, TypeError) as exc:
+                raise ValueError("DATA_ENCRYPTION_KEY no es una clave Fernet válida.") from exc
         if self.es_prod:
             problemas = []
             if len(self.SECRET_KEY) < 32:
@@ -67,6 +78,8 @@ class Settings(BaseSettings):
                 problemas.append("ADMIN_PASSWORD (mínimo 12 caracteres)")
             if "territorio_dev" in self.DATABASE_URL:
                 problemas.append("DATABASE_URL (clave de desarrollo)")
+            if any(h in o.lower() for o in self.origenes_cors for h in ("localhost", "127.0.0.1")):
+                problemas.append("CORS_ORIGINS (no puede incluir localhost)")
             if problemas:
                 raise ConfigError("Configuración insegura en producción: " + ", ".join(problemas))
         return self

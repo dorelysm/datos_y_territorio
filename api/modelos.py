@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 
 from geoalchemy2 import Geometry
+from sqlalchemy import func
 from sqlalchemy import (
     JSON, BigInteger, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, LargeBinary,
     String, Text, UniqueConstraint,
@@ -95,9 +96,14 @@ class PoblacionInmueble(Base):
     id_inmueble: Mapped[str] = mapped_column(ForeignKey("inmuebles.id_inmueble"), primary_key=True)
     num_hogares: Mapped[int | None] = mapped_column(Integer)
     num_personas: Mapped[int | None] = mapped_column(Integer)
-    menores_5: Mapped[int | None] = mapped_column(Integer)
-    adultos_mayores: Mapped[int | None] = mapped_column(Integer)
-    personas_discapacidad: Mapped[int | None] = mapped_column(Integer)
+    # Composición vulnerable: cifrada con Fernet (como hogares). num_personas queda en claro
+    # porque alimenta los agregados públicos y la exposición.
+    menores_5_cifrado: Mapped[bytes | None] = mapped_column(LargeBinary)
+    adultos_mayores_cifrado: Mapped[bytes | None] = mapped_column(LargeBinary)
+    personas_discapacidad_cifrado: Mapped[bytes | None] = mapped_column(LargeBinary)
+
+
+COLUMNAS_POBLACION_CIFRADAS = ("menores_5", "adultos_mayores", "personas_discapacidad")
 
 
 class Hogar(Base):
@@ -197,12 +203,13 @@ class PlanPrevencion(Base):
 class Usuario(Base):
     __tablename__ = "usuarios"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    username: Mapped[str] = mapped_column(String(60), unique=True)
+    username: Mapped[str] = mapped_column(String(60))
     password_hash: Mapped[str] = mapped_column(String(255))
     rol: Mapped[str] = mapped_column(String(20))
     activo: Mapped[bool] = mapped_column(Boolean, default=True)
     aviso_aceptado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     creado_en: Mapped[datetime] = _fecha()
+    __table_args__ = (Index("ux_usuarios_username_lower", func.lower(username), unique=True),)
 
 
 class Sesion(Base):

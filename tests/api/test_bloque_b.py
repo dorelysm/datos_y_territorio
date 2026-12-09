@@ -54,7 +54,8 @@ def _recorrer(obj):
 def _direccion(fabrica):
     with fabrica() as db:
         return db.execute(text("SELECT direccion_aprox, barrio, tipo_amenaza, nivel_amenaza FROM inmuebles "
-                               "WHERE direccion_aprox IS NOT NULL ORDER BY id_inmueble LIMIT 1")).one()
+                               "WHERE direccion_aprox IS NOT NULL AND direccion_aprox IN (SELECT direccion_aprox FROM inmuebles "
+                               "GROUP BY 1 HAVING count(*) = 1) ORDER BY id_inmueble LIMIT 1")).one()
 
 
 # ---- Agregados públicos ----------------------------------------------------------------

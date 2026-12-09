@@ -7,23 +7,34 @@ from sqlalchemy.orm import Session
 
 from api.db import get_db
 from api.esquemas import PasoPlan, ResultadoSalida
-from api.modelos import PlanPrevencion, ResultadoRiesgo
+from api.carga import CLAVE_DESACTUALIZADO
+from api.modelos import Parametro, PlanPrevencion, ResultadoRiesgo
 from api.seguridad import requiere_rol
 
 router = APIRouter(prefix="/api", tags=["resultados y plan"],
                    dependencies=[Depends(requiere_rol("analista", "administrador"))])
+
+DESACTUALIZADO = "Resultados desactualizados: los datos cambiaron desde el último cálculo; hay que recalcular."
+
+
+def _verificar_vigente(db: Session) -> None:
+    """409 si una carga de datos dejó obsoletos los resultados y el plan (hasta que se recarguen)."""
+    if db.get(Parametro, CLAVE_DESACTUALIZADO) is not None:
+        raise HTTPException(status_code=409, detail=DESACTUALIZADO)
+
 
 NO_CALCULADO = "Aún no calculado: todavía no se han cargado los resultados del modelo."
 
 
 @router.get("/resultados", response_model=list[ResultadoSalida], summary="Resultados de riesgo por inmueble",
             description="Rol requerido: analista o administrador. Responde 409 si el modelo aún no se ha "
-            "calculado. Ordenado por posición.")
+            "calculado o si una carga de datos lo dejó desactualizado. Ordenado por posición.")
 def resultados(db: Session = Depends(get_db), limit: int = Query(100, ge=1, le=1000),
                offset: int = Query(0, ge=0)):
+    _verificar_vigente(db)
     if not db.scalar(select(func.count()).select_from(ResultadoRiesgo)):
         raise HTTPException(status_code=409, detail=NO_CALCULADO)
-    return db.scalars(select(ResultadoRiesgo).order_by(ResultadoRiesgo.posicion)
+    return db.scalars(select(ResultadoRiesgo).order_by(ResultadoRiesgo.posicion, ResultadoRiesgo.id_inmueble)
                       .limit(limit).offset(offset)).all()
 
 
@@ -31,6 +42,7 @@ def resultados(db: Session = Depends(get_db), limit: int = Query(100, ge=1, le=1
             description="Rol requerido: analista o administrador (el técnico nunca ve el plan completo). "
             "Responde 409 si el plan aún no se ha calculado.")
 def plan(db: Session = Depends(get_db)):
+    _verificar_vigente(db)
     if not db.scalar(select(func.count()).select_from(PlanPrevencion)):
         raise HTTPException(status_code=409, detail="Aún no calculado: todavía no se ha generado el plan.")
     return db.scalars(select(PlanPrevencion).order_by(PlanPrevencion.orden)).all()

@@ -1,7 +1,7 @@
 """Administración: bitácora (solo administrador)."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict
@@ -34,6 +34,11 @@ class PaginaBitacora(BaseModel):
     items: list[EntradaBitacora]
 
 
+def _utc(fecha: datetime) -> datetime:
+    """Las fechas sin zona horaria se interpretan como UTC."""
+    return fecha.replace(tzinfo=timezone.utc) if fecha.tzinfo is None else fecha
+
+
 @router.get("/bitacora", response_model=PaginaBitacora, summary="Consultar la bitácora",
             description="Rol requerido: administrador. Paginada, de la más reciente a la más antigua; "
             "filtros por fecha (desde, hasta), usuario_id y tipo (accion).")
@@ -42,9 +47,9 @@ def bitacora(db: Session = Depends(get_db), limit: int = Query(50, ge=1, le=500)
              usuario_id: int | None = None, tipo: str | None = None):
     filtros = []
     if desde:
-        filtros.append(Bitacora.fecha >= desde)
+        filtros.append(Bitacora.fecha >= _utc(desde))
     if hasta:
-        filtros.append(Bitacora.fecha <= hasta)
+        filtros.append(Bitacora.fecha <= _utc(hasta))
     if usuario_id is not None:
         filtros.append(Bitacora.usuario_id == usuario_id)
     if tipo:

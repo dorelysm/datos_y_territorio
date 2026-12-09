@@ -4,13 +4,14 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from api import bitacora
 from api.config import Settings
 from api.db import get_db
 from api.modelos import Parametro, ParametroHistorial, Usuario, Zona, ahora
-from api.recalculo import recalcular
+from api import recalculo
 from api.seguridad import get_settings_app, ip_cliente, requiere_rol
 
 router = APIRouter(prefix="/api/admin/parametros", tags=["administración"])
@@ -61,25 +62,25 @@ class ParametrosEntrada(BaseModel):
         return self
 
 
+CLAVES = ("pesos", "umbrales_nivel", "umbrales_lluvia")
+
+
 def asegurar_parametros(db: Session) -> dict[str, dict]:
-    """Siembra los valores por defecto que falten y devuelve los parámetros vigentes."""
-    actuales = {p.clave: p for p in db.scalars(select(Parametro)).all()}
-    for clave, valor in DEFECTOS.items():
-        if clave not in actuales:
-            actuales[clave] = Parametro(clave=clave, valor=valor)
-            db.add(actuales[clave])
-    lluvia = dict(actuales["umbrales_lluvia"].valor) if "umbrales_lluvia" in actuales else {}
+    """Siembra los valores por defecto que falten y devuelve los parámetros vigentes.
+
+    Las siembras usan ON CONFLICT DO NOTHING: dos peticiones simultáneas no chocan."""
     de_zonas = {z: float(u) for z, u in db.execute(
         select(Zona.id_zona, Zona.umbral_lluvia_mm_h).where(Zona.umbral_lluvia_mm_h.is_not(None))
         .distinct()).all()}
+    for clave, valor in {**DEFECTOS, "umbrales_lluvia": de_zonas}.items():
+        db.execute(pg_insert(Parametro).values(clave=clave, valor=valor).on_conflict_do_nothing())
+    actuales = {p.clave: p for p in db.scalars(select(Parametro).where(Parametro.clave.in_(CLAVES))).all()}
+    lluvia = dict(actuales["umbrales_lluvia"].valor or {})
     nuevos = {z: u for z, u in de_zonas.items() if z not in lluvia}
-    if "umbrales_lluvia" not in actuales:
-        actuales["umbrales_lluvia"] = Parametro(clave="umbrales_lluvia", valor=nuevos)
-        db.add(actuales["umbrales_lluvia"])
-    elif nuevos:
+    if nuevos:  # zonas cargadas después de la siembra inicial
         actuales["umbrales_lluvia"].valor = {**lluvia, **nuevos}
     db.commit()
-    return {k: v.valor for k, v in actuales.items()}
+    return {k: actuales[k].valor for k in CLAVES}
 
 
 @router.get("", summary="Ver los parámetros del modelo",
@@ -115,9 +116,10 @@ def cambiar(datos: ParametrosEntrada, request: Request, db: Session = Depends(ge
         fila = db.get(Parametro, clave)
         fila.valor, fila.actualizado_en, fila.usuario_id = valor, ahora(), admin.id
         cambiadas.append(clave)
-    db.commit()
     if cambiadas:
         bitacora.registrar(db, "parametros_modificar", usuario_id=admin.id, objeto=", ".join(cambiadas),
                            ip=ip_cliente(request, settings))
-        recalcular("parametros: " + ", ".join(cambiadas))
+    db.commit()  # cambio, historial y bitácora se confirman juntos
+    if cambiadas:
+        recalculo.ejecutar("parametros: " + ", ".join(cambiadas))
     return asegurar_parametros(db)

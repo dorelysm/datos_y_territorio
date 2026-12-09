@@ -276,7 +276,7 @@ def test_datos_no_admin_403(entrar):
 
 def test_datos_validos_actualiza_version_sin_tocar_raw(entrar, fabrica, monkeypatch):
     llamadas = []
-    monkeypatch.setattr("api.rutas.datos.recalcular", lambda motivo: llamadas.append(motivo) or False)
+    monkeypatch.setattr("api.recalculo.recalcular", lambda motivo: llamadas.append(motivo) or False)
     antes = _hashes_raw()
     adm, csrf = entrar("administrador")
     r = _subir(adm, csrf, "hogares.csv", (RAIZ / "data" / "raw" / "hogares.csv").read_bytes())
@@ -312,7 +312,7 @@ def test_parametros_defectos(entrar):
 
 def test_parametros_cambio_escribe_historial_y_recalcula(entrar, fabrica, monkeypatch):
     llamadas = []
-    monkeypatch.setattr("api.rutas.parametros.recalcular", lambda motivo: llamadas.append(motivo) or False)
+    monkeypatch.setattr("api.recalculo.recalcular", lambda motivo: llamadas.append(motivo) or False)
     adm, csrf = entrar("administrador")
     zona = next(iter(adm.get("/api/admin/parametros").json()["umbrales_lluvia"]))
     cuerpo = {"pesos": {"w1": 0.6, "w2": 0.4}, "umbrales_nivel": {"medio": 10, "alto": 30, "critico": 60},
@@ -340,7 +340,7 @@ def test_gancho_recalculo_es_el_de_api_recalculo(entrar):
     import api.recalculo as rec
     import api.rutas.datos as d
     import api.rutas.parametros as p
-    assert d.recalcular is rec.recalcular and p.recalcular is rec.recalcular
+    assert d.recalculo is rec and p.recalculo is rec
 
 
 @pytest.mark.parametrize("cuerpo", [

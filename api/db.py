@@ -25,6 +25,18 @@ def crear_esquema(motor: Engine) -> None:
     with motor.begin() as con:
         con.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
     Base.metadata.create_all(motor)
+    _migrar(motor)
+
+
+def _migrar(motor: Engine) -> None:
+    """Ajustes idempotentes para bases creadas con versiones anteriores del esquema."""
+    with motor.begin() as con:
+        # La composición vulnerable de poblacion_inmueble pasó a columnas cifradas.
+        for col in ("menores_5", "adultos_mayores", "personas_discapacidad"):
+            con.execute(text(f"ALTER TABLE poblacion_inmueble ADD COLUMN IF NOT EXISTS {col}_cifrado BYTEA"))
+            con.execute(text(f"ALTER TABLE poblacion_inmueble DROP COLUMN IF EXISTS {col}"))
+        con.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ux_usuarios_username_lower "
+                         "ON usuarios (lower(username))"))
 
 
 def crear_fabrica(motor: Engine) -> sessionmaker[Session]:

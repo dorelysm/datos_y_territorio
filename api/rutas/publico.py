@@ -16,7 +16,7 @@ from api.db import get_db
 from api.modelos import ConsultaDireccion, Inmueble, PoblacionInmueble, ahora
 from api.privacidad import ocultar
 from api.recomendaciones import recomendaciones
-from api.seguridad import get_settings_app, ip_cliente
+from api.seguridad import get_settings_app, huella, ip_cliente
 
 router = APIRouter(prefix="/api/publico", tags=["público"])
 
@@ -72,7 +72,7 @@ def _limitar(db: Session, ip: str, settings: Settings) -> None:
     n = db.scalar(select(func.count()).select_from(ConsultaDireccion).where(*donde)) or 0
     if n >= settings.ADDRESS_SEARCH_LIMIT_PER_HOUR:
         primero = db.scalar(select(func.min(ConsultaDireccion.fecha)).where(*donde))
-        espera = max(1, int((primero + timedelta(hours=1) - ahora()).total_seconds()))
+        espera = max(1, int((primero + timedelta(hours=1) - ahora()).total_seconds())) if primero else 3600
         raise HTTPException(
             status_code=429, headers={"Retry-After": str(espera)},
             detail=f"Hiciste demasiadas consultas. Espera {-(-espera // 60)} minuto(s) antes de volver a intentarlo.")
@@ -81,8 +81,11 @@ def _limitar(db: Session, ip: str, settings: Settings) -> None:
 
 
 def _barrio_en_texto(db: Session, texto_norm: str) -> str | None:
-    for barrio in db.scalars(select(Inmueble.barrio).distinct()).all():
-        if barrio and re.search(rf"(?<!\w){re.escape(normalizar(barrio))}(?!\w)", texto_norm):
+    # Los nombres más largos primero: «Santa Inés» debe ganarle a un barrio llamado «Inés».
+    candidatos = sorted((b for b in db.scalars(select(Inmueble.barrio).distinct()).all() if b),
+                        key=lambda b: (-len(b), b))
+    for barrio in candidatos:
+        if re.search(rf"(?<!\w){re.escape(normalizar(barrio))}(?!\w)", texto_norm):
             return barrio
     return None
 
@@ -98,18 +101,20 @@ def consulta(request: Request, direccion: str = Query(..., min_length=3, max_len
     _limitar(db, ip, settings)
     texto = normalizar(direccion)
     norm_col = _sql_normalizado(Inmueble.direccion_aprox)
-    filas = db.execute(select(Inmueble.tipo_amenaza, Inmueble.nivel_amenaza).where(norm_col == texto)
-                       .order_by(Inmueble.id_inmueble).limit(1)).all()
+    columnas = (Inmueble.id_inmueble, Inmueble.tipo_amenaza, Inmueble.nivel_amenaza, norm_col)
+    filas = db.execute(select(*columnas).where(norm_col == texto)).all()
     if not filas and len(texto) >= 5:
-        # coincidencia parcial: solo se acepta si es única
-        parciales = db.execute(select(Inmueble.tipo_amenaza, Inmueble.nivel_amenaza)
-                               .where(norm_col.contains(texto, autoescape=True)).limit(2)).all()
-        filas = parciales if len(parciales) == 1 else []
+        # coincidencia parcial: solo se acepta si todas las filas son de una misma dirección
+        parciales = db.execute(select(*columnas).where(norm_col.contains(texto, autoescape=True))).all()
+        filas = parciales if len({f[3] for f in parciales}) == 1 else []
+    objeto = "ninguno"
     if filas:
-        tipo, nivel = filas[0]
+        # varias filas con la misma dirección: se informa la de mayor nivel de amenaza
+        objeto, tipo, nivel, _ = max(filas, key=lambda f: (ORDEN_NIVEL.get(f[2], 0), f[0]))
         resultado = {"encontrada": True, "alcance": "direccion", "tipo_amenaza": tipo, "nivel_amenaza": nivel,
                      "recomendaciones": recomendaciones(tipo, nivel)}
     elif (barrio := _barrio_en_texto(db, texto)) is not None:
+        objeto = barrio
         conteos = db.execute(select(Inmueble.tipo_amenaza, Inmueble.nivel_amenaza, func.count())
                              .where(Inmueble.barrio == barrio)
                              .group_by(Inmueble.tipo_amenaza, Inmueble.nivel_amenaza)).all()
@@ -124,5 +129,8 @@ def consulta(request: Request, direccion: str = Query(..., min_length=3, max_len
     else:
         resultado = {"encontrada": False, "alcance": "ninguno", "mensaje": MENSAJE_NO_ENCONTRADA,
                      "recomendaciones": recomendaciones(None, None)}
-    bitacora.registrar(db, "consulta_direccion", objeto=direccion, ip=ip, detalle=resultado["alcance"])
+    # Se guarda el destino resuelto y una huella HMAC del texto normalizado, nunca el texto escrito.
+    bitacora.registrar(db, "consulta_direccion", objeto=objeto, ip=ip,
+                       detalle=f"alcance={resultado['alcance']}; huella={huella(settings, texto)}")
+    db.commit()
     return resultado
