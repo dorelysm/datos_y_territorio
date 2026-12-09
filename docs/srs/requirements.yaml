@@ -1,0 +1,993 @@
+needs:
+  - id: BR-001
+    title: "Priorizar la intervención preventiva"
+    description: "El equipo de prevención del riesgo necesita saber qué zonas e inmuebles atender primero, con qué medida y por qué, antes de que ocurra un desastre. (Reto Territorios Inteligentes)"
+  - id: BR-002
+    title: "Proteger a la población más vulnerable"
+    description: "El plan debe reducir el riesgo donde viven menores de 5 años, adultos mayores y personas con discapacidad. (Reto Territorios Inteligentes, criterio Impacto 25 %)"
+  - id: BR-003
+    title: "Medir el efecto del plan"
+    description: "La entidad necesita saber cuántos inmuebles críticos y cuántas personas bajarían de nivel de riesgo si se ejecuta el plan. (Reto Territorios Inteligentes)"
+  - id: BR-004
+    title: "Integrar datos dispersos y con errores"
+    description: "Las fichas de visita, bases de predios, reportes de eventos y mapas de amenaza están en formatos distintos y contienen errores que hay que detectar y tratar. (Reto Territorios Inteligentes, criterio Calidad técnica 25 %)"
+  - id: BR-005
+    title: "Informar a las familias"
+    description: "Las familias necesitan entender su nivel de riesgo y qué hacer, en lenguaje sencillo. (Ambos retos)"
+  - id: BR-006
+    title: "Proteger los datos personales"
+    description: "Los datos de hogares son datos personales protegidos por la Ley 1581 de 2012: minimización, roles y no exposición en vistas públicas. (Reto Territorios Inteligentes, criterio Privacidad 10 %)"
+  - id: BR-007
+    title: "Operar a bajo costo e interoperar"
+    description: "La solución debe poder operarla un equipo técnico pequeño, a bajo costo, e integrarse con catastro, SISBÉN, POT y el sistema nacional de gestión del riesgo. (Reto Territorios Inteligentes, criterios Viabilidad 15 % e Interoperabilidad 10 %)"
+  - id: BR-008
+    title: "IA ejecutada en hardware propio"
+    description: "Toda la inferencia de IA debe ejecutarse con QVAC en hardware local o controlado, sin APIs de IA en la nube. (Reto QVAC by Tether, criterio Implementación de QVAC 25 %)"
+  - id: BR-009
+    title: "Trabajo de campo sin conexión"
+    description: "Los técnicos de campo necesitan registrar visitas sin internet y compartirlas entre pares sin depender de un servidor central. (Reto QVAC by Tether, criterio Implementación de Pears 10 %)"
+
+tests:
+  - {id: TC-001, title: "Limpieza de datos sobre el sample", verifies: [FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008]}
+  - {id: TC-002, title: "Cálculo, estimación y explicación del puntaje, con casos calculados a mano", verifies: [FR-009, FR-010, FR-011, FR-012, FR-013, FR-014, FR-046, FR-047, NFR-014]}
+  - {id: TC-003, title: "Mapa, lista priorizada y ficha del inmueble", verifies: [FR-015, FR-016, FR-017, FR-018]}
+  - {id: TC-004, title: "Plan de prevención por zona y meta de reducción", verifies: [FR-019, FR-020, FR-021, FR-022, FR-023, FR-024, FR-025]}
+  - {id: TC-005, title: "Funciones bonus: costeo, alerta, notificaciones, ficha y pronóstico", verifies: [FR-026, FR-027, FR-028, FR-029, FR-030, IR-005]}
+  - {id: TC-006, title: "Roles, acceso y privacidad", verifies: [FR-031, FR-032, FR-033, FR-034, FR-035, FR-036, FR-037, NFR-004, NFR-005, NFR-006, NFR-007, NFR-008, NFR-015, NFR-016, NFR-017, NFR-018, NFR-019, DR-003, DR-005, IR-007]}
+  - {id: TC-007, title: "Asistente de IA local y textos generados", verifies: [FR-038, FR-039, FR-040, FR-041, NFR-003, NFR-009, NFR-010, IR-003]}
+  - {id: TC-008, title: "Visitas de campo sin conexión y sincronización P2P", verifies: [FR-042, FR-043, FR-044, FR-045, FR-048, FR-049, NFR-013, DR-004]}
+  - {id: TC-009, title: "Prueba de rendimiento en la laptop de demo", verifies: [NFR-001, NFR-002]}
+  - {id: TC-010, title: "Prueba de usabilidad y accesibilidad", verifies: [NFR-011, NFR-012]}
+  - {id: TC-011, title: "Revisión de interfaces y archivos de salida", verifies: [IR-001, IR-002, IR-004, IR-006, DR-001, DR-002]}
+  - {id: TC-012, title: "Revisión de arquitectura y restricciones", verifies: [CR-001, CR-002, CR-003, CR-004, CR-005]}
+
+requirements:
+  # ---------------------------------------------------------------- Datos
+  - id: FR-001
+    title: "Carga del sample de datos"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe cargar los archivos del sample: `inmuebles.csv`, `hogares.csv`, `zonas_amenaza.geojson`, `eventos_historicos.csv`, `estaciones_lluvia.csv`, `lluvia_horaria_sep2026.csv` y `costos_referencia.csv`, en UTF-8 y coordenadas WGS84."
+    acceptance:
+      - "Dado el sample original, cuando se ejecuta la carga, entonces se leen los 7 archivos y el reporte indica el número de filas de cada uno (915 inmuebles, 1.220 hogares, 35 elementos geográficos, 140 eventos)."
+      - "Dado un archivo faltante o con columnas distintas a las del diccionario, cuando se ejecuta la carga, entonces el proceso se detiene con un mensaje que nombra el archivo y la columna."
+    verification: test
+    source: BR-004
+  - id: FR-002
+    title: "Eliminación de inmuebles duplicados"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe eliminar las filas duplicadas de inmuebles por `id_inmueble`, conservar una sola fila y registrar cada duplicado eliminado en el reporte de limpieza."
+    acceptance:
+      - "Dado el sample con 915 filas, cuando termina la limpieza, entonces quedan 910 inmuebles únicos y el reporte lista los 5 duplicados."
+    verification: test
+    source: BR-004
+  - id: FR-003
+    title: "Corrección de coordenadas invertidas"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe detectar los inmuebles cuya latitud está fuera del rango 10,8–11,1 y cuya longitud está en ese rango, intercambiar ambos valores y registrar la corrección."
+    acceptance:
+      - "Dado el sample, cuando termina la limpieza, entonces los 3 inmuebles con coordenadas invertidas quedan corregidos y su punto cae dentro de Barranquilla."
+    verification: test
+    source: BR-004
+  - id: FR-004
+    title: "Normalización de nombres de barrio"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe normalizar los nombres de barrio a formato título, sin espacios sobrantes, y validarlos contra los barrios declarados en el GeoJSON de zonas."
+    acceptance:
+      - "Dado el sample, cuando termina la limpieza, entonces ningún barrio queda en MAYÚSCULAS y los 6 casos corregidos aparecen en el reporte."
+      - "Dado un barrio que no existe en el GeoJSON, cuando se valida, entonces queda marcado como inconsistente en el reporte."
+    verification: test
+    source: BR-004
+  - id: FR-005
+    title: "Imputación marcada de valores vacíos"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe completar los vacíos de `material_predominante` y `estado_estructural` con el valor más frecuente de la zona, marcar el inmueble con `dato_imputado = verdadero` y priorizarlo para visita técnica."
+    rationale: "Imputar con la moda de la zona evita descartar inmuebles; la marca hace visible la incertidumbre y la convierte en una visita."
+    acceptance:
+      - "Dado el sample, cuando termina la limpieza, entonces no quedan vacíos en esas dos columnas y 37 valores imputados quedan marcados."
+    verification: test
+    source: BR-004
+  - id: FR-006
+    title: "Marca de construcciones nuevas sin visita"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe marcar como `construccion_nueva` los inmuebles con año de construcción 2026 y como `sin_visita` los que no tienen fecha de última visita."
+    acceptance:
+      - "Dado el sample, cuando termina la limpieza, entonces 41 inmuebles quedan marcados como construcción nueva y el reporte indica cuántos no tienen visita."
+    verification: test
+    source: BR-004
+  - id: FR-007
+    title: "Validaciones cruzadas entre archivos"
+    type: functional
+    priority: should
+    status: proposed
+    description: "El sistema debe verificar que el número de personas de cada inmueble coincida con la suma de sus hogares y que cada punto caiga dentro del polígono de su zona, y registrar las inconsistencias."
+    acceptance:
+      - "Dado un inmueble cuyo total de personas difiere de la suma de sus hogares, cuando se valida, entonces aparece en el reporte con ambos valores."
+      - "Dado un inmueble fuera del polígono de su zona, cuando se valida, entonces aparece en el reporte con la distancia al polígono."
+    verification: test
+    source: BR-004
+  - id: FR-008
+    title: "Reporte de limpieza visible"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe generar `reporte_limpieza.md` con cada tipo de error encontrado, el número de casos y el tratamiento aplicado, y mostrarlo al analista en la aplicación."
+    acceptance:
+      - "Dado el sample procesado, cuando el analista abre la sección de calidad de datos, entonces ve los cinco tipos de error del reto con sus conteos y tratamientos."
+    verification: demonstration
+    source: BR-004
+    depends_on: [FR-002, FR-003, FR-004, FR-005, FR-006]
+
+  # ---------------------------------------------------------------- Modelo
+  - id: FR-009
+    title: "Cálculo de los componentes del riesgo"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe calcular para cada inmueble cuatro componentes entre 0 y 1: amenaza, vulnerabilidad física, vulnerabilidad social y exposición, con las variables y pesos definidos en @sec:modelo."
+    acceptance:
+      - "Dado un inmueble del sample, cuando se calcula el modelo, entonces cada componente está entre 0 y 1 y coincide con el cálculo manual de la hoja de verificación con una diferencia menor a 0,01."
+    verification: test
+    source: [BR-001, BR-002]
+    depends_on: [FR-002, FR-003, FR-005]
+  - id: FR-010
+    title: "Puntaje de riesgo de 0 a 100"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe calcular el puntaje de riesgo como `100 × Amenaza × (w1 · Vuln. física + w2 · Vuln. social) × Exposición`, con `w1 + w2 = 1` y los pesos estimados según @FR-046."
+    acceptance:
+      - "Dados los cuatro componentes de un inmueble, cuando se calcula el puntaje, entonces el resultado está entre 0 y 100 y es igual al de la fórmula con dos decimales."
+      - "Dado un inmueble sin personas, cuando se calcula el puntaje, entonces el resultado es 0."
+    verification: test
+    source: BR-001
+    depends_on: [FR-009]
+  - id: FR-011
+    title: "Nivel de riesgo por umbrales"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe asignar el nivel crítico (puntaje ≥ 50), alto (35 a 49,99), medio (20 a 34,99) o bajo (menor a 20), con umbrales configurables por el administrador."
+    rationale: "Los umbrales iniciales se calibran con la distribución real del sample y se validan en la mentoría de gestión del riesgo."
+    acceptance:
+      - "Dado un puntaje de 50, cuando se asigna el nivel, entonces el nivel es crítico; dado 49,99, entonces es alto."
+    verification: test
+    source: BR-001
+    depends_on: [FR-010]
+  - id: FR-012
+    title: "Explicación del puntaje por inmueble"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe guardar el aporte de cada variable al puntaje de cada inmueble y mostrar al analista las 3 variables que más lo subieron, con su valor original."
+    acceptance:
+      - "Dado un inmueble, cuando el analista abre su ficha, entonces ve el desglose por componente y las 3 variables de mayor aporte, por ejemplo «pendiente 52 %» o «estado malo»."
+    verification: demonstration
+    source: [BR-001, BR-005]
+    depends_on: [FR-010]
+  - id: FR-013
+    title: "Matriz de riesgo amenaza por vulnerabilidad"
+    type: functional
+    priority: should
+    status: proposed
+    description: "El sistema debe mostrar una matriz de 3 × 3 (amenaza baja, media, alta por vulnerabilidad baja, media, alta) con el número de inmuebles y de personas en cada celda, filtrable por tipo de amenaza."
+    acceptance:
+      - "Dada la matriz, cuando el analista suma sus celdas, entonces el total es igual al número de inmuebles del filtro aplicado."
+    verification: test
+    source: BR-001
+    depends_on: [FR-009]
+  - id: FR-014
+    title: "Archivo de resultados del modelo"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe exportar `resultados_riesgo.csv` con `id_inmueble`, puntaje, nivel y posición en la priorización (ver @DR-001)."
+    acceptance:
+      - "Dado el modelo calculado, cuando se exporta, entonces el archivo tiene 910 filas sin posiciones repetidas, ordenadas de mayor a menor puntaje."
+    verification: test
+    source: BR-001
+    depends_on: [FR-011]
+
+  # ---------------------------------------------------------------- Mapa y consulta
+  - id: FR-015
+    title: "Mapa interactivo de amenaza e inmuebles"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe mostrar al analista un mapa sobre OpenStreetMap con los polígonos de amenaza alta y media, los cauces y los inmuebles coloreados con el semáforo: rojo (crítico), naranja (alto), amarillo (medio) y verde (bajo)."
+    rationale: "El semáforo es la convención que en Barranquilla ya se asocia al peligro de los arroyos."
+    acceptance:
+      - "Dado el mapa cargado, cuando el analista activa cada capa, entonces se ven las 14 zonas, sus cauces y los 910 inmuebles con el color de su nivel."
+      - "Dado un inmueble en el mapa, cuando el analista hace clic, entonces se abre su ficha."
+    verification: demonstration
+    source: BR-001
+    depends_on: [FR-011]
+  - id: FR-016
+    title: "Capa de eventos históricos"
+    type: functional
+    priority: should
+    status: proposed
+    description: "El sistema debe mostrar los 140 eventos históricos como puntos con su fecha, tipo y afectación, y una capa de calor de su concentración."
+    acceptance:
+      - "Dado el mapa, cuando el analista activa la capa de eventos, entonces ve los eventos filtrables por tipo y por rango de años."
+    verification: demonstration
+    source: BR-001
+  - id: FR-017
+    title: "Lista priorizada con filtros"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe mostrar la lista de inmuebles ordenada por puntaje, con filtros por localidad, barrio, zona, tipo de amenaza y nivel."
+    acceptance:
+      - "Dado el filtro «zona ZD-02, nivel crítico», cuando el analista lo aplica, entonces la lista muestra solo esos inmuebles, de mayor a menor puntaje, y el mapa se ajusta al mismo filtro."
+    verification: test
+    source: BR-001
+    depends_on: [FR-014]
+  - id: FR-018
+    title: "Ficha del inmueble para el analista"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe mostrar en la ficha del inmueble su puntaje, nivel, explicación, medida asignada, estado de seguimiento y composición agregada de sus hogares."
+    acceptance:
+      - "Dado un inmueble, cuando el analista abre la ficha, entonces ve todos los campos anteriores en una sola vista."
+    verification: demonstration
+    source: [BR-001, BR-002]
+    depends_on: [FR-012, FR-019, FR-024]
+
+  # ---------------------------------------------------------------- Plan
+  - id: FR-019
+    title: "Asignación de medida por reglas"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe asignar a cada inmueble una medida (reubicar, mitigar, vigilar y controlar la ocupación, o comunicar) aplicando las reglas de @sec:plan, y guardar la regla que produjo cada decisión."
+    acceptance:
+      - "Dado un inmueble, cuando se genera el plan, entonces tiene exactamente una medida y el texto de la regla que la justifica."
+    verification: test
+    source: [BR-001, BR-003]
+    depends_on: [FR-011]
+  - id: FR-020
+    title: "Reubicación pendiente de concepto técnico"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe marcar toda medida «reubicar» como «pendiente de concepto técnico» hasta que un analista registre la declaratoria de riesgo no mitigable."
+    rationale: "La declaratoria de riesgo no mitigable es competencia de la entidad, como en el programa de reasentamiento de Bogotá; la herramienta apoya la decisión y no la reemplaza."
+    acceptance:
+      - "Dado un inmueble con medida reubicar, cuando se genera el plan, entonces su estado es «pendiente de concepto técnico» y la meta de reducción lo informa por separado."
+    verification: test
+    source: BR-001
+    depends_on: [FR-019]
+  - id: FR-021
+    title: "Orden de intervención por zona"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe ordenar las zonas por un índice de prioridad que suma los puntajes de los inmuebles críticos y altos, pondera por 2 las personas vulnerables y suma el historial de eventos de la zona."
+    acceptance:
+      - "Dado el plan, cuando el analista abre la vista por zonas, entonces las 14 zonas aparecen numeradas del 1 al 14 con su índice y la explicación del orden."
+    verification: test
+    source: [BR-001, BR-002]
+    depends_on: [FR-019]
+  - id: FR-022
+    title: "Meta de reducción del riesgo"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe recalcular el puntaje de cada inmueble suponiendo aplicada su medida y reportar, por zona y en total, cuántos inmuebles críticos, cuántas personas y cuántas personas vulnerables bajan de nivel."
+    acceptance:
+      - "Dado el plan generado, cuando el analista pulsa «aplicar plan», entonces ve el antes y el después por nivel, por zona y en total."
+      - "Dada una reubicación, cuando se recalcula, entonces la exposición del inmueble es 0; dada una obra de mitigación, entonces su amenaza se multiplica por 0,6 (0,5 en franja cortafuego)."
+    verification: test
+    source: [BR-002, BR-003]
+    depends_on: [FR-019]
+  - id: FR-023
+    title: "Indicadores de población vulnerable"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe mostrar los inmuebles y personas por nivel de riesgo, y el número de menores de 5 años, adultos mayores y personas con discapacidad en riesgo crítico, antes y después del plan."
+    acceptance:
+      - "Dado el tablero de indicadores, cuando se comparan sus totales con `hogares.csv`, entonces las cifras coinciden."
+    verification: test
+    source: BR-002
+    depends_on: [FR-022]
+  - id: FR-024
+    title: "Estado de seguimiento por inmueble"
+    type: functional
+    priority: should
+    status: proposed
+    description: "El sistema debe registrar para cada inmueble un estado de seguimiento: identificado, visitado, en intervención o resuelto, más «pendiente de concepto técnico» para las reubicaciones."
+    rationale: "Evita que el plan se quede en papel, como en casos de familias aún expuestas años después de declarado el riesgo."
+    acceptance:
+      - "Dado un inmueble, cuando el analista o el técnico cambia su estado, entonces el cambio queda con fecha y usuario, y el tablero lo refleja."
+    verification: test
+    source: BR-001
+  - id: FR-025
+    title: "Archivo del plan de prevención"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe exportar `plan_prevencion.csv` con cada zona, su medida, inmuebles y personas cubiertas, orden de intervención, regla y meta de reducción (ver @DR-002)."
+    acceptance:
+      - "Dado el plan generado, cuando se exporta, entonces el archivo tiene una fila por zona y medida, y los totales coinciden con la vista del plan."
+    verification: test
+    source: [BR-001, BR-003]
+    depends_on: [FR-021, FR-022]
+
+  # ---------------------------------------------------------------- Bonus
+  - id: FR-026
+    title: "Costeo del plan y comparación mitigar frente a reubicar"
+    type: functional
+    priority: should
+    status: proposed
+    description: "El sistema debe estimar el costo de cada medida con `costos_referencia.csv`, el costo por persona protegida y la comparación entre mitigar y reubicar para cada grupo de inmuebles, documentando los supuestos de longitud de obra."
+    acceptance:
+      - "Dada una zona, cuando el analista abre su costeo, entonces ve el costo de mitigar, el de reubicar y el costo por persona protegida de cada opción."
+    verification: test
+    source: [BR-003, BR-007]
+    depends_on: [FR-019]
+  - id: FR-027
+    title: "Alerta por lluvia sobre el umbral"
+    type: functional
+    priority: should
+    status: proposed
+    description: "El sistema debe generar una alerta para cada zona cuya estación registra una lluvia horaria mayor o igual a su umbral, con una reproducción de los datos de septiembre de 2026."
+    acceptance:
+      - "Dada la reproducción de septiembre de 2026, cuando una estación supera el umbral de una zona, entonces aparece la alerta de esa zona con la hora y la lluvia registrada."
+    verification: test
+    source: [BR-001, BR-005]
+  - id: FR-028
+    title: "Notificaciones simuladas"
+    type: functional
+    priority: could
+    status: proposed
+    description: "El sistema debe simular el envío de alertas por zona y de mensajes a hogares por su canal preferido, registrándolos en una bandeja de salida sin enviar mensajes reales."
+    acceptance:
+      - "Dada una alerta de zona, cuando se simula el envío, entonces la bandeja muestra un mensaje por hogar autorizado de la zona con su canal y teléfono enmascarado."
+    verification: test
+    source: BR-005
+    depends_on: [FR-027]
+  - id: FR-029
+    title: "Ficha imprimible para la familia"
+    type: functional
+    priority: should
+    status: proposed
+    description: "El sistema debe generar una ficha imprimible por inmueble con el nivel de riesgo, las causas principales, las acciones recomendadas y a quién llamar."
+    acceptance:
+      - "Dado un inmueble, cuando el analista genera la ficha, entonces se obtiene un PDF de una página que no contiene datos personales de los hogares."
+    verification: demonstration
+    source: BR-005
+    depends_on: [FR-012]
+  - id: FR-030
+    title: "Pronóstico de lluvia externo"
+    type: functional
+    priority: could
+    status: proposed
+    description: "El sistema debe consultar el pronóstico de lluvia para Barranquilla en Open-Meteo (ver @IR-005) y compararlo con los umbrales de las zonas."
+    acceptance:
+      - "Dado el pronóstico de las próximas 48 horas, cuando una hora supera el umbral de una zona, entonces esa zona aparece como «en alerta prevista»."
+    verification: demonstration
+    source: BR-001
+
+  # ---------------------------------------------------------------- Roles y acceso
+  - id: FR-031
+    title: "Inicio de sesión por rol"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe exigir usuario y clave a los roles analista de riesgo, técnico de campo y administrador, y dar a cada uno solo las vistas de su rol según @tbl:roles."
+    acceptance:
+      - "Dado un usuario técnico de campo, cuando inicia sesión, entonces ve su lista de visitas y no ve el plan completo ni los datos de hogares."
+      - "Dada una clave incorrecta, cuando se intenta iniciar sesión, entonces el acceso se rechaza sin indicar si el usuario existe."
+    verification: test
+    source: BR-006
+  - id: FR-032
+    title: "Vista ciudadana agregada sin inicio de sesión"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe ofrecer sin inicio de sesión una vista con las zonas de amenaza y los conteos de inmuebles y personas por nivel, agregados por zona o barrio, sin puntos de inmuebles."
+    acceptance:
+      - "Dada la vista ciudadana, cuando se inspeccionan las respuestas de la API, entonces no contienen coordenadas de inmuebles ni datos de hogares."
+    verification: test
+    source: [BR-005, BR-006]
+  - id: FR-033
+    title: "Consulta ciudadana por dirección"
+    type: functional
+    priority: should
+    status: proposed
+    description: "El sistema debe permitir que un ciudadano sin inicio de sesión busque una dirección y vea solo el nivel de riesgo del inmueble, el tipo de amenaza y las recomendaciones generales para ese nivel."
+    rationale: "Pedido explícito del equipo. Expone el nivel de riesgo de inmuebles de terceros, por lo que se limita la información mostrada (@NFR-006) y la frecuencia de consulta (@NFR-007). Riesgo de privacidad aceptado y documentado en @sec:riesgos."
+    acceptance:
+      - "Dada una dirección existente, cuando el ciudadano la busca, entonces ve el nivel, el tipo de amenaza y las recomendaciones, sin número de personas, composición del hogar, SISBÉN ni teléfono."
+      - "Dada una dirección inexistente, cuando el ciudadano la busca, entonces ve el riesgo agregado de su barrio si se reconoce."
+    verification: test
+    source: BR-005
+    depends_on: [FR-011]
+  - id: FR-034
+    title: "Gestión de usuarios y roles"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe permitir al administrador crear, desactivar y asignar roles a los usuarios."
+    acceptance:
+      - "Dado un usuario desactivado, cuando intenta iniciar sesión, entonces el acceso se rechaza."
+    verification: test
+    source: BR-006
+  - id: FR-035
+    title: "Carga y actualización de datos"
+    type: functional
+    priority: should
+    status: proposed
+    description: "El sistema debe permitir al administrador subir nuevos archivos CSV o GeoJSON y relanzar la limpieza, el modelo y el plan."
+    acceptance:
+      - "Dado un archivo nuevo válido, cuando el administrador lo sube, entonces el reporte de limpieza, los puntajes y el plan se actualizan y queda registrada la versión de los datos."
+    verification: test
+    source: BR-007
+    depends_on: [FR-008]
+  - id: FR-036
+    title: "Ajuste de pesos y umbrales"
+    type: functional
+    priority: should
+    status: proposed
+    description: "El sistema debe permitir al administrador cambiar los pesos del modelo, los umbrales de nivel y los umbrales de lluvia, registrando cada cambio con fecha, usuario y valores anteriores."
+    acceptance:
+      - "Dado un cambio de peso, cuando se guarda, entonces los puntajes se recalculan y el registro muestra el valor anterior y el nuevo."
+    verification: test
+    source: BR-007
+    depends_on: [FR-010]
+  - id: FR-037
+    title: "Bitácora de accesos"
+    type: functional
+    priority: should
+    status: proposed
+    description: "El sistema debe registrar cada consulta a datos de hogares y cada consulta ciudadana por dirección, y mostrar la bitácora solo al administrador."
+    acceptance:
+      - "Dado un analista que abre la ficha de un inmueble, cuando el administrador revisa la bitácora, entonces ve el usuario, la fecha, la hora y el inmueble consultado."
+    verification: test
+    source: BR-006
+
+  # ---------------------------------------------------------------- IA local (QVAC)
+  - id: FR-038
+    title: "Asistente del analista con herramientas"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe ofrecer al analista un asistente conversacional ejecutado con QVAC que responde llamando a las herramientas `ranking_zonas`, `plan_zona`, `explicar_inmueble`, `meta_reduccion`, `costeo` y `alertas_lluvia`."
+    acceptance:
+      - "Dada la pregunta «¿qué zonas atiendo primero y por qué?», cuando el analista la envía, entonces el asistente llama a `ranking_zonas` y responde con las 3 primeras zonas y su justificación."
+    verification: demonstration
+    source: [BR-001, BR-008]
+    depends_on: [FR-021, IR-003]
+  - id: FR-039
+    title: "Respuestas del asistente verificables"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe mostrar junto a cada respuesta del asistente las herramientas llamadas y los datos que devolvieron."
+    rationale: "La IA explica y consulta; no decide el riesgo. El analista debe poder comprobar cada cifra."
+    acceptance:
+      - "Dada una respuesta con cifras, cuando el analista despliega el detalle, entonces cada cifra aparece en los datos devueltos por alguna herramienta."
+    verification: test
+    source: [BR-001, BR-008]
+    depends_on: [FR-038]
+  - id: FR-040
+    title: "Ficha familiar en lenguaje sencillo"
+    type: functional
+    priority: should
+    status: proposed
+    description: "El sistema debe redactar con QVAC el texto de la ficha familiar a partir de recomendaciones fijas por tipo de amenaza y nivel, y validar que el nivel y las causas del texto coincidan con el modelo antes de mostrarlo."
+    acceptance:
+      - "Dado un texto generado cuyo nivel no coincide con el del modelo, cuando se valida, entonces se descarta y se usa la plantilla fija."
+      - "Dado un texto válido, cuando se muestra, entonces sigue la guía de tono: qué pasa, qué hacer, cuándo y a quién llamar."
+    verification: test
+    source: [BR-005, BR-008]
+    depends_on: [FR-029]
+  - id: FR-041
+    title: "Mensajes de alerta redactados localmente"
+    type: functional
+    priority: could
+    status: proposed
+    description: "El sistema debe redactar con QVAC el mensaje de alerta por zona adaptado al tipo de amenaza y al canal, siguiendo la guía de tono."
+    acceptance:
+      - "Dada una alerta de lluvia en una zona de deslizamiento, cuando se redacta el SMS, entonces tiene menos de 160 caracteres e incluye la acción recomendada."
+    verification: test
+    source: [BR-005, BR-008]
+    depends_on: [FR-027]
+
+  # ---------------------------------------------------------------- Campo (Pears)
+  - id: FR-042
+    title: "Lista de visitas del técnico"
+    type: functional
+    priority: should
+    status: proposed
+    description: "El sistema debe entregar a cada técnico de campo la lista de inmuebles de su zona por visitar, ordenada por prioridad: construcciones nuevas sin visita, datos imputados y críticos."
+    acceptance:
+      - "Dado un técnico asignado a ZD-02, cuando sincroniza, entonces recibe solo los inmuebles de esa zona en el orden indicado."
+    verification: test
+    source: [BR-004, BR-009]
+    depends_on: [FR-005, FR-006]
+  - id: FR-043
+    title: "Formulario de visita sin conexión"
+    type: functional
+    priority: should
+    status: proposed
+    description: "La app de campo debe registrar visitas sin internet con un formulario corto: material, estado estructural y ocupación en listas cerradas, coordenadas del GPS, foto opcional, observaciones y nuevo estado de seguimiento."
+    acceptance:
+      - "Dado un dispositivo sin red, cuando el técnico guarda una visita, entonces queda almacenada localmente y visible en la lista como «pendiente de sincronizar»."
+      - "Dado un campo obligatorio vacío, cuando el técnico intenta guardar, entonces el formulario indica el campo faltante."
+    verification: test
+    source: BR-009
+  - id: FR-044
+    title: "Sincronización entre pares"
+    type: functional
+    priority: should
+    status: proposed
+    description: "La app de campo debe sincronizar las visitas entre técnicos y con el equipo central directamente entre pares con Pears, sin servidor en la nube."
+    acceptance:
+      - "Dados dos dispositivos con visitas distintas, cuando se conectan a la misma red, entonces ambos terminan con las visitas de los dos sin duplicados."
+    verification: test
+    source: BR-009
+    depends_on: [FR-043]
+  - id: FR-045
+    title: "Recálculo tras una visita"
+    type: functional
+    priority: should
+    status: proposed
+    description: "El sistema debe recalcular el puntaje, el nivel y la medida de un inmueble cuando recibe una visita sincronizada que cambia sus variables."
+    acceptance:
+      - "Dada una visita que cambia el estado estructural de malo a bueno, cuando se sincroniza, entonces el puntaje del inmueble baja y el cambio queda en su historial."
+    verification: test
+    source: [BR-003, BR-009]
+    depends_on: [FR-044, FR-010]
+
+  # ---------------------------------------------------------------- Estimación estadística (añadido 2026-12-09)
+  - id: FR-046
+    title: "Estimación estadística de w1 y w2"
+    type: functional
+    priority: must
+    status: proposed
+    description: "El sistema debe estimar w1 y w2 con una regresión de Poisson de `eventos_previos` sobre `A·VF·E` y `A·VS·E` con coeficientes no negativos, y normalizarlos para que `w1 + w2 = 1`; para estimar, la vulnerabilidad física excluye `eventos_previos` y la amenaza excluye el historial de la zona."
+    rationale: "Ajustar sobre la misma ecuación del reto mantiene el modelo explicable; excluir las variables de eventos evita que el modelo aprenda la respuesta que ya recibe. Si w2 estimado es menor a 0,3, se fija en 0,3 por el enfoque en población vulnerable de la Ley 1523 y del reto, y se documentan ambos valores."
+    acceptance:
+      - "Dado el sample limpio, cuando se ejecuta la estimación, entonces se obtienen w1 y w2 no negativos que suman 1, y el reporte del modelo muestra los coeficientes, su error estándar y el valor usado."
+      - "Dado un w2 estimado menor a 0,3, cuando se fija el piso, entonces el reporte muestra el valor estimado, el valor usado y la justificación."
+    verification: test
+    source: [BR-001, BR-002]
+    depends_on: [FR-009]
+  - id: FR-047
+    title: "Validación y sensibilidad del modelo"
+    type: functional
+    priority: should
+    status: proposed
+    description: "El sistema debe reportar la validación cruzada de 5 bloques (correlación de Spearman entre puntaje y eventos, y AUC para «al menos un evento»), el intervalo de confianza de w1 con 1.000 remuestreos y el cambio en el orden de las zonas cuando w1 varía entre 0,3 y 0,8."
+    acceptance:
+      - "Dado el modelo estimado, cuando se genera el reporte del modelo, entonces incluye las tres métricas, el intervalo de w1 y una tabla del orden de zonas para cada valor de w1 probado."
+    verification: test
+    source: BR-001
+    depends_on: [FR-046]
+
+  # ---------------------------------------------------------------- Pears adicional (añadido 2026-12-09)
+  - id: FR-048
+    title: "Distribución de la app de campo por enlace P2P"
+    type: functional
+    priority: should
+    status: proposed
+    description: "La app de campo debe instalarse y actualizarse desde un enlace `pear://`, sin tienda de aplicaciones ni servidor de descargas."
+    acceptance:
+      - "Dado un equipo con el runtime de Pear, cuando el técnico abre el enlace `pear://`, entonces la app se instala; dada una nueva versión publicada, cuando la abre de nuevo, entonces se actualiza."
+    verification: demonstration
+    source: [BR-007, BR-009]
+  - id: FR-049
+    title: "Capas y plan compartidos entre entidades"
+    type: functional
+    priority: could
+    status: proposed
+    description: "El sistema debe publicar las capas GeoJSON agregadas y el plan vigente en un Hyperdrive de solo lectura que otras entidades replican entre pares."
+    acceptance:
+      - "Dado un segundo equipo con la clave del Hyperdrive, cuando se conecta, entonces obtiene la última versión de las capas y del plan sin datos de hogares."
+    verification: demonstration
+    source: [BR-007, BR-009]
+
+  # ---------------------------------------------------------------- No funcionales
+  - id: NFR-001
+    title: "Tiempo de respuesta de las vistas"
+    type: performance
+    priority: must
+    status: proposed
+    description: "El mapa, la lista priorizada y la vista del plan deben cargar en 3 segundos o menos con los 910 inmuebles del sample en la laptop de demostración."
+    acceptance:
+      - "Dadas 20 cargas de cada vista, cuando se mide el tiempo hasta que la vista es usable, entonces el 95 % toma 3 s o menos."
+    verification: test
+    source: BR-001
+  - id: NFR-002
+    title: "Tiempo del procesamiento completo"
+    type: performance
+    priority: should
+    status: proposed
+    description: "La limpieza, el modelo y el plan deben ejecutarse completos en 60 segundos o menos sobre el sample en la laptop de demostración."
+    acceptance:
+      - "Dado el sample original, cuando se ejecuta el procesamiento completo 5 veces, entonces ninguna ejecución supera 60 s."
+    verification: test
+    source: BR-007
+  - id: NFR-003
+    title: "Tiempo de respuesta del asistente"
+    type: performance
+    priority: should
+    status: proposed
+    description: "El asistente debe responder en 30 segundos o menos en la mediana de un conjunto de 10 preguntas de prueba, usando el servidor QVAC de la organización."
+    acceptance:
+      - "Dadas las 10 preguntas de prueba, cuando se mide el tiempo hasta la respuesta completa, entonces la mediana es de 30 s o menos y se muestra un indicador de progreso mientras tanto."
+    verification: test
+    source: BR-008
+  - id: NFR-004
+    title: "Almacenamiento seguro de claves"
+    type: security
+    priority: must
+    status: proposed
+    description: "El sistema debe guardar las claves de usuario solo como hash con un algoritmo de derivación lento (Argon2 o bcrypt) y nunca en texto plano."
+    acceptance:
+      - "Dada la base de usuarios, cuando se inspecciona, entonces ninguna clave aparece en texto plano."
+    verification: inspection
+    source: BR-006
+  - id: NFR-005
+    title: "Control de acceso en la API"
+    type: security
+    priority: must
+    status: proposed
+    description: "Cada endpoint que devuelve datos de hogares o fichas completas de inmuebles debe exigir una sesión válida del rol analista o administrador."
+    acceptance:
+      - "Dada una petición sin sesión o con sesión de técnico, cuando se llama a un endpoint de hogares, entonces la API responde 401 o 403."
+    verification: test
+    source: BR-006
+  - id: NFR-006
+    title: "Minimización en vistas públicas"
+    type: security
+    priority: must
+    status: proposed
+    description: "Las vistas sin inicio de sesión no deben devolver coordenadas de inmuebles, composición de hogares, grupo SISBÉN, tenencia ni teléfonos."
+    acceptance:
+      - "Dado el recorrido completo de la vista ciudadana, cuando se revisan todas las respuestas de red, entonces ninguna contiene esos campos."
+    verification: test
+    source: BR-006
+  - id: NFR-007
+    title: "Límite de consultas por dirección"
+    type: security
+    priority: should
+    status: proposed
+    description: "El sistema debe limitar la consulta ciudadana por dirección a 20 búsquedas por hora por origen de red y registrar cada búsqueda en la bitácora."
+    acceptance:
+      - "Dadas 21 búsquedas en una hora desde el mismo origen, cuando se hace la número 21, entonces se rechaza con un mensaje de espera."
+    verification: test
+    source: BR-006
+    depends_on: [FR-033]
+  - id: NFR-008
+    title: "Mensajes solo a hogares autorizados"
+    type: compliance
+    priority: must
+    status: proposed
+    description: "El sistema debe enviar mensajes dirigidos a un hogar solo si ese hogar tiene `acepta_notificaciones = verdadero`; las alertas generales por zona no tienen esta restricción."
+    rationale: "Ley 1581 de 2012 y regla de datos del reto."
+    acceptance:
+      - "Dada una simulación de envío en una zona, cuando se revisa la bandeja, entonces ningún mensaje individual va a un hogar sin autorización."
+    verification: test
+    source: BR-006
+  - id: NFR-009
+    title: "Cero inferencia en nubes de IA"
+    type: compliance
+    priority: must
+    status: proposed
+    description: "El sistema no debe enviar ninguna petición de inferencia a APIs de IA en la nube (OpenAI, Anthropic, OpenRouter u otras); toda inferencia debe ejecutarse con QVAC."
+    rationale: "Regla obligatoria del reto QVAC; su incumplimiento descalifica."
+    acceptance:
+      - "Dada una sesión de demostración con captura del tráfico de red, cuando se revisan los destinos, entonces las únicas peticiones de inferencia van a QVAC local o al servidor QVAC de la organización."
+    verification: test
+    source: BR-008
+  - id: NFR-010
+    title: "Datos de hogares fuera del servidor de inferencia"
+    type: compliance
+    priority: must
+    status: proposed
+    description: "El sistema no debe incluir datos de hogares (composición, grupo SISBÉN, tenencia, teléfonos) en las peticiones al servidor QVAC de la organización; solo debe enviar atributos físicos de inmuebles, puntajes y datos agregados."
+    acceptance:
+      - "Dada la captura de tráfico de una sesión del asistente, cuando se revisan las peticiones al servidor QVAC, entonces no contienen campos de `hogares.csv`."
+    verification: test
+    source: [BR-006, BR-008]
+  - id: NFR-011
+    title: "Accesibilidad visual"
+    type: usability
+    priority: should
+    status: proposed
+    description: "Las vistas deben cumplir el contraste WCAG 2.2 nivel AA y mostrar el nivel de riesgo con texto o ícono además del color del semáforo."
+    acceptance:
+      - "Dada una revisión con un verificador de contraste, cuando se recorren las vistas principales, entonces no hay fallas de contraste AA."
+      - "Dada la vista en escala de grises, cuando se observa un inmueble, entonces su nivel se identifica sin depender del color."
+    verification: inspection
+    source: BR-005
+  - id: NFR-012
+    title: "Uso sin capacitación"
+    type: usability
+    priority: should
+    status: proposed
+    description: "Un analista sin capacitación previa debe identificar las 3 zonas prioritarias y su medida en 2 minutos o menos."
+    acceptance:
+      - "Dadas 3 personas que no conocen la herramienta, cuando se les pide esa tarea, entonces al menos 2 la completan en 2 minutos o menos."
+    verification: test
+    source: BR-007
+  - id: NFR-013
+    title: "Funcionamiento sin conexión de la app de campo"
+    type: reliability
+    priority: should
+    status: proposed
+    description: "La app de campo debe funcionar sin red durante toda una jornada y no perder visitas al cerrarse o reiniciarse el dispositivo."
+    acceptance:
+      - "Dadas 10 visitas registradas sin red, cuando se reinicia el dispositivo, entonces las 10 siguen guardadas y se sincronizan al recuperar conexión."
+    verification: test
+    source: BR-009
+  - id: NFR-014
+    title: "Reproducibilidad del puntaje"
+    type: compliance
+    priority: must
+    status: proposed
+    description: "Cada puntaje debe ser reproducible a partir de las variables del inmueble y los pesos publicados, y la suma de los aportes de su explicación debe coincidir con el puntaje."
+    rationale: "El reto exige un modelo explicable; la IA no interviene en el cálculo."
+    acceptance:
+      - "Dados 20 inmuebles al azar, cuando se recalculan a mano con los pesos publicados, entonces la diferencia con el sistema es menor a 0,01 puntos."
+    verification: test
+    source: BR-001
+
+  # ---------------------------------------------------------------- Privacidad adicional (añadido 2026-12-09)
+  - id: NFR-015
+    title: "Ocultamiento de conteos pequeños"
+    type: security
+    priority: must
+    status: proposed
+    description: "Las vistas sin inicio de sesión deben mostrar como «menos de 5» todo conteo de inmuebles, personas u hogares menor a 5, con el umbral configurable en `MIN_PUBLIC_COUNT`."
+    rationale: "En un barrio pequeño, un conteo de 1 o 2 hogares en riesgo crítico permite identificarlos."
+    acceptance:
+      - "Dado un barrio con 2 personas en riesgo crítico, cuando se consulta la vista ciudadana y su API, entonces el valor aparece como «menos de 5» y el número real no está en la respuesta."
+    verification: test
+    source: BR-006
+  - id: NFR-016
+    title: "Aviso de privacidad"
+    type: compliance
+    priority: must
+    status: proposed
+    description: "El sistema debe mostrar un aviso de privacidad en la vista ciudadana y exigir su aceptación al primer inicio de sesión de cada usuario, con responsable, finalidad, datos tratados y el canal para consultar, corregir o pedir la supresión de datos."
+    rationale: "Ley 1581 de 2012."
+    acceptance:
+      - "Dado un usuario nuevo, cuando inicia sesión por primera vez, entonces no accede hasta aceptar el aviso, y la aceptación queda registrada con fecha."
+      - "Dada la vista ciudadana, cuando se abre, entonces el enlace al aviso es visible sin desplazarse."
+    verification: inspection
+    source: BR-006
+  - id: NFR-017
+    title: "Cifrado en tránsito"
+    type: security
+    priority: must
+    status: proposed
+    description: "Toda comunicación entre el navegador, el backend, la base de datos y el servidor QVAC debe usar TLS (HTTPS)."
+    acceptance:
+      - "Dada una petición HTTP sin cifrar al frontend o a la API, cuando se envía, entonces se redirige a HTTPS o se rechaza."
+    verification: test
+    source: BR-006
+  - id: NFR-018
+    title: "Cifrado en reposo de datos de hogares"
+    type: security
+    priority: must
+    status: proposed
+    description: "Las columnas sensibles de hogares (teléfono enmascarado, grupo SISBÉN, tenencia y composición) deben guardarse cifradas en la base de datos con la clave `DATA_ENCRYPTION_KEY`, que no se guarda en la base ni en el repositorio."
+    acceptance:
+      - "Dada una consulta directa a la tabla de hogares sin la clave, cuando se leen esas columnas, entonces su contenido no es legible."
+    verification: test
+    source: BR-006
+  - id: NFR-019
+    title: "Cifrado del almacenamiento de la app de campo"
+    type: security
+    priority: should
+    status: proposed
+    description: "La app de campo debe guardar las visitas en almacenamiento local cifrado, de modo que el robo del equipo no exponga los registros."
+    acceptance:
+      - "Dados los archivos de almacenamiento de la app copiados a otro equipo, cuando se abren sin la clave del técnico, entonces las visitas no son legibles."
+    verification: test
+    source: [BR-006, BR-009]
+
+  # ---------------------------------------------------------------- Interfaces
+  - id: IR-001
+    title: "API REST documentada"
+    type: interface
+    priority: must
+    status: proposed
+    description: "El sistema debe exponer sus datos y funciones mediante una API REST con especificación OpenAPI publicada en la propia aplicación."
+    acceptance:
+      - "Dada la aplicación en ejecución, cuando se abre `/docs`, entonces se ven todos los endpoints con sus parámetros, respuestas y rol requerido."
+    verification: inspection
+    source: BR-007
+  - id: IR-002
+    title: "Capas en GeoJSON con metadatos"
+    type: interface
+    priority: must
+    status: proposed
+    description: "El sistema debe entregar las capas geográficas en GeoJSON (EPSG:4326) con metadatos de fuente, fecha, licencia y nivel de agregación."
+    rationale: "Permite integrarse con catastro, POT y el sistema nacional de información de gestión del riesgo (SNIGRD)."
+    acceptance:
+      - "Dada cada capa, cuando se valida con un validador GeoJSON, entonces es válida e incluye los cuatro metadatos."
+    verification: test
+    source: BR-007
+  - id: IR-003
+    title: "Cliente de inferencia QVAC configurable"
+    type: interface
+    priority: must
+    status: proposed
+    description: "El sistema debe consumir la inferencia mediante la API de chat compatible con OpenAI del servidor QVAC de la organización, con dirección, modelo y clave configurables en `QVAC_BASE_URL`, `QVAC_MODEL` y `QVAC_API_KEY`."
+    acceptance:
+      - "Dado un cambio de `QVAC_BASE_URL` o `QVAC_MODEL`, cuando se reinicia el backend, entonces el asistente usa el nuevo destino sin cambios de código."
+      - "Dada una caída del servidor QVAC, cuando el analista usa el asistente, entonces ve un mensaje de servicio no disponible y el resto de la aplicación sigue funcionando."
+    verification: test
+    source: BR-008
+  - id: IR-004
+    title: "Acceso remoto mediante Holesail"
+    type: interface
+    priority: could
+    status: deferred
+    description: "El sistema debe permitir compartir la vista ciudadana y la API con otros equipos mediante un túnel P2P de Holesail, sin abrir puertos del router."
+    acceptance:
+      - "Dado un segundo equipo con la clave del túnel, cuando se conecta, entonces abre la vista ciudadana servida desde la laptop."
+    verification: demonstration
+    source: [BR-007, BR-009]
+  - id: IR-005
+    title: "Pronóstico desde Open-Meteo"
+    type: interface
+    priority: could
+    status: proposed
+    description: "El sistema debe obtener el pronóstico horario de precipitación para Barranquilla desde la API pública de Open-Meteo, citada en las referencias."
+    rationale: "Es una API de datos, no de inferencia, por lo que no contradice @NFR-009."
+    acceptance:
+      - "Dada una consulta al pronóstico, cuando la API responde, entonces se guardan las próximas 48 horas de precipitación con la hora de consulta."
+    verification: test
+    source: BR-001
+
+  # ---------------------------------------------------------------- Alcaldía de Barranquilla (añadido 2026-12-09)
+  - id: IR-006
+    title: "Barrios del POT desde datos abiertos"
+    type: interface
+    priority: could
+    status: proposed
+    description: "El sistema debe cargar los límites de barrios de Barranquilla según el POT desde el portal de datos abiertos `datos.gov.co` y usarlos para validar nombres de barrio y agregar la vista ciudadana."
+    rationale: "Integra la herramienta con los datos abiertos que ya publica la Alcaldía."
+    acceptance:
+      - "Dada la capa de barrios del POT, cuando se carga, entonces cada barrio del sample se asocia a un polígono o queda marcado como no encontrado en el reporte de limpieza."
+    verification: test
+    source: [BR-004, BR-007]
+  - id: IR-007
+    title: "Enlaces a los canales oficiales del Distrito"
+    type: interface
+    priority: should
+    status: proposed
+    description: "La vista ciudadana, la ficha familiar y las alertas deben enlazar los canales oficiales del Distrito: línea de emergencias 123, línea 195, Ventanilla Única Virtual para PQRSD y sede electrónica `barranquilla.gov.co`."
+    rationale: "El reto QVAC pide integrarse con la experiencia de los servicios públicos digitales del Distrito; la Ventanilla Única también sirve para ejercer los derechos de la Ley 1581."
+    acceptance:
+      - "Dada una ficha familiar, cuando se revisa, entonces incluye «en emergencia, llama al 123» y el enlace a la Ventanilla Única Virtual."
+    verification: inspection
+    source: [BR-005, BR-007]
+
+  # ---------------------------------------------------------------- Datos
+  - id: DR-001
+    title: "Estructura de resultados_riesgo.csv"
+    type: data
+    priority: must
+    status: proposed
+    description: "El archivo `resultados_riesgo.csv` debe tener las columnas `id_inmueble`, `puntaje`, `nivel`, `posicion`, `amenaza`, `vuln_fisica`, `vuln_social`, `exposicion` y `top_variables`."
+    acceptance:
+      - "Dado el archivo exportado, cuando se lee, entonces tiene esas columnas en ese orden y 910 filas."
+    verification: inspection
+    source: BR-001
+  - id: DR-002
+    title: "Estructura de plan_prevencion.csv"
+    type: data
+    priority: must
+    status: proposed
+    description: "El archivo `plan_prevencion.csv` debe tener las columnas `orden`, `id_zona`, `medida`, `regla`, `inmuebles`, `personas`, `personas_vulnerables`, `criticos_antes`, `criticos_despues` y `costo_estimado`."
+    acceptance:
+      - "Dado el archivo exportado, cuando se lee, entonces tiene esas columnas y los totales coinciden con la vista del plan."
+    verification: inspection
+    source: [BR-001, BR-003]
+  - id: DR-003
+    title: "Separación de los datos de hogares"
+    type: data
+    priority: must
+    status: proposed
+    description: "Los datos de hogares deben guardarse en una tabla separada de los inmuebles y solo deben leerse desde los servicios del rol analista o administrador."
+    acceptance:
+      - "Dado el código de los servicios públicos y de campo, cuando se revisa, entonces ninguno lee la tabla de hogares."
+    verification: inspection
+    source: BR-006
+  - id: DR-004
+    title: "Registro de visitas de campo"
+    type: data
+    priority: should
+    status: proposed
+    description: "Cada visita debe guardarse con `id_visita`, `id_inmueble`, técnico, fecha y hora, coordenadas, material, estado estructural, ocupación, estado de seguimiento, observaciones y foto opcional, en un registro solo de adición."
+    acceptance:
+      - "Dada una visita editada, cuando se revisa el registro, entonces la versión anterior sigue presente."
+    verification: test
+    source: BR-009
+  - id: DR-005
+    title: "Retención de la bitácora"
+    type: data
+    priority: should
+    status: proposed
+    description: "La bitácora de accesos debe conservarse al menos 12 meses y solo el administrador debe poder leerla."
+    acceptance:
+      - "Dado un usuario analista, cuando intenta abrir la bitácora, entonces el acceso se rechaza."
+    verification: test
+    source: BR-006
+
+  # ---------------------------------------------------------------- Restricciones
+  - id: CR-001
+    title: "Despliegue en Railway"
+    type: constraint
+    priority: must
+    status: proposed
+    description: "La aplicación debe desplegarse en Railway como tres servicios separados: frontend, backend y base de datos PostgreSQL con PostGIS, todos con HTTPS."
+    rationale: "Decisión del equipo del 9 de diciembre de 2026: URL pública para el jurado a bajo costo. Railway solo aloja la aplicación; no ejecuta inferencia de IA."
+    acceptance:
+      - "Dado el proyecto en Railway, cuando se revisa, entonces existen los tres servicios y solo el frontend y la API tienen dominio público."
+      - "Dado el despliegue, cuando el jurado abre la URL, entonces la vista ciudadana carga sin instalar nada."
+    verification: demonstration
+    source: [BR-007, BR-008]
+  - id: CR-002
+    title: "Inferencia en el servidor QVAC de la organización"
+    type: constraint
+    priority: must
+    status: proposed
+    description: "Toda la inferencia debe ejecutarse en el servidor QVAC que la organización del reto ofrece a los equipos (Qwen3.8-27B-Q4_K_M según el documento del reto); el nombre exacto del modelo debe confirmarse en `/v1/models` antes de programar el asistente."
+    rationale: "El reto QVAC permite usar este servidor cuando el equipo no tiene capacidad de cómputo."
+    acceptance:
+      - "Dada la configuración del backend, cuando se revisa, entonces `QVAC_BASE_URL` apunta al servidor de la organización y `QVAC_MODEL` coincide con un modelo listado en `/v1/models`."
+    verification: inspection
+    source: BR-008
+    depends_on: [NFR-010]
+  - id: CR-003
+    title: "Tecnologías"
+    type: constraint
+    priority: must
+    status: proposed
+    description: "El sistema debe construirse con Python (pandas, geopandas, statsmodels, FastAPI), PostgreSQL con PostGIS, Leaflet con OpenStreetMap, QVAC y el runtime de Pear, todos de uso libre, y desplegarse en Railway."
+    acceptance:
+      - "Dada la lista de dependencias de software, cuando se revisa, entonces ninguna requiere licencia de pago."
+    verification: inspection
+    source: BR-007
+  - id: CR-004
+    title: "Solo datos sintéticos o abiertos"
+    type: constraint
+    priority: must
+    status: proposed
+    description: "El sistema debe usar solo el sample sintético del reto o datos abiertos citados, sin datos personales ni teléfonos reales."
+    acceptance:
+      - "Dados los datos del repositorio, cuando se revisan, entonces solo contienen el sample y fuentes abiertas listadas en las referencias."
+    verification: inspection
+    source: BR-006
+  - id: CR-005
+    title: "Secretos fuera del repositorio"
+    type: constraint
+    priority: must
+    status: proposed
+    description: "Los tokens y claves deben guardarse en un archivo `.env` local excluido del repositorio, con un `.env.example` sin valores."
+    rationale: "Ambos retos exigen un repositorio público."
+    acceptance:
+      - "Dado el historial del repositorio, cuando se busca el token del servidor QVAC, entonces no aparece."
+    verification: inspection
+    source: BR-006
