@@ -1,0 +1,65 @@
+# --- Secretos (nunca al repositorio público) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+.ipynb_checkpoints/
+
+# --- Node / frontend / app Pear ---
+node_modules/
+.npm/
+.next/
+.vite/
+coverage/
+*.log
+npm-debug.log*
+
+# --- Datos generados y bases locales ---
+data/processed/
+*.sqlite
+*.sqlite3
+*.db
+# Almacenamiento local de Hypercore/Corestore (app de campo)
+corestore/
+storage/
+
+# --- Documentación compilada ---
+docs/srs/build/
+
+# --- Claude Code (estado local) ---
+.claude/settings.local.json
+.claude/board/
+.claude/data/
+
+# --- Sistema operativo y editores ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+~$*
+
+# --- Documentos de los retos (de los organizadores; no se publican) ---
+Hackaton Territorios Inteligentes - Reto Prevencion del Riesgo v3*.docx
+\[Tether Caribe Hack 2026\]*.pdf
+
+# --- Copias locales ---
+docs/srs/content.zip

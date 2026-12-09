@@ -1,0 +1,49 @@
+type: srs
+title: "Datos y territorio"
+subtitle: "Especificación de requerimientos de software"
+authors:
+  - name: "SolveByGirls"
+    affiliation: "Hackatón Territorios Inteligentes y Tether Caribe Hack 2026, Barranquilla"
+date: today
+version: "0.2"
+doc_status: "Borrador"
+lang: es
+abstract: "Este documento especifica los requerimientos de **Datos y territorio**, una herramienta web para que el equipo de prevención del riesgo de Barranquilla clasifique el riesgo de cada inmueble frente a inundación, deslizamiento e incendio de cobertura vegetal con un modelo explicable, y genere un plan de prevención por zona con la medida recomendada, el orden de intervención y la meta de reducción. Incluye una capa de inteligencia artificial con QVAC, ejecutada en el servidor que la organización del reto ofrece a los equipos, y una app de visitas de campo sin conexión sincronizada entre pares con Pears. La aplicación se despliega en Railway. Responde a dos retos: «Territorio Previene» del Hackatón Territorios Inteligentes y «Sé tu propio Centro de Datos» de QVAC by Tether. Sigue la estructura de ISO/IEC/IEEE 29148."
+keywords: [requerimientos, SRS, gestión del riesgo, Barranquilla, QVAC, Pears, ISO 29148]
+subject: "Especificación de requerimientos de Datos y territorio"
+palette: ocean
+fonts: plex
+compliance: accessible
+citations:
+  style: ieee
+  bib: references.bib
+toc: true
+requirements: requirements.yaml
+
+revisions:
+  - {version: "0.1", date: "2026-12-09", author: "SolveByGirls", changes: "Primera versión a partir de `idea.md`, los documentos de los dos retos y la revisión de antecedentes."}
+  - {version: "0.2", date: "2026-12-09", author: "SolveByGirls", changes: "Modelo estadístico con w1 y w2 estimados; despliegue en Railway e inferencia en el servidor QVAC; avisos de privacidad, cifrado y ocultamiento de conteos; distribución P2P y Hyperdrive; integración con canales de la Alcaldía; trabajo futuro."}
+
+glossary:
+  Amenaza: "Probabilidad e intensidad de un fenómeno (inundación, deslizamiento o incendio) en un sitio. El campo `nivel_amenaza` del sample describe el sitio, no el riesgo."
+  Vulnerabilidad física: "Fragilidad de la construcción: material, estado estructural, ocupación informal, eventos previos y falta de protección."
+  Vulnerabilidad social: "Fragilidad de las personas del inmueble: menores de 5 años, adultos mayores, personas con discapacidad, grupo SISBÉN, tenencia y estrato."
+  Exposición: "Personas presentes en el inmueble expuestas a la amenaza."
+  Riesgo: "Combinación de amenaza, exposición y vulnerabilidad (Ley 1523 de 2012), expresada como un puntaje de 0 a 100 y un nivel."
+  Riesgo no mitigable: "Riesgo que no se reduce con obras a un costo razonable; su declaratoria corresponde a la entidad competente."
+  Medida: "Acción del plan: reubicar, mitigar, vigilar y controlar la ocupación, o comunicar a las familias."
+  Meta de reducción: "Número de inmuebles críticos y de personas que bajan de nivel al recalcular el riesgo con las medidas aplicadas."
+  Analista de riesgo: "Funcionario que planea la prevención: consulta el mapa, el plan y los datos de hogares."
+  Técnico de campo: "Funcionario que visita inmuebles y registra visitas en la app sin conexión."
+  QVAC: "Plataforma de Tether para ejecutar inferencia de IA en hardware propio o controlado, mediante una SDK en el dispositivo o QVAC Fabric expuesto por API."
+  Railway: "Plataforma de despliegue en la nube donde se alojan el frontend, el backend y la base de datos."
+  Hyperdrive: "Sistema de archivos P2P de Pears para compartir datos de solo lectura entre pares."
+  PQRSD: "Peticiones, quejas, reclamos, sugerencias y denuncias ante el Distrito."
+  Pears: "Plataforma de aplicaciones entre pares (P2P) de Holepunch; incluye el runtime de Pear, Hypercore y Autobase."
+  Holesail: "Herramienta de túneles P2P para exponer un servicio local sin abrir puertos."
+  SISBÉN: "Sistema de identificación de potenciales beneficiarios de programas sociales en Colombia."
+  POT: "Plan de Ordenamiento Territorial."
+  SNIGRD: "Sistema Nacional de Información para la Gestión del Riesgo de Desastres."
+  GeoJSON: "Formato abierto para datos geográficos basado en JSON."
+  Tool call: "Llamada que el modelo de lenguaje hace a una función del sistema para obtener datos antes de responder."
+  SRS: "Especificación de requerimientos de software."
