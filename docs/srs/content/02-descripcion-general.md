@@ -24,7 +24,7 @@ En términos generales, el producto debe:
 | Rol | Acceso | Qué hace | Datos que ve |
 |:----|:-------|:---------|:-------------|
 | Administrador | Usuario y clave | Gestiona usuarios y roles, carga datos, ajusta pesos y umbrales, revisa la bitácora | Todo |
-| Analista de riesgo | Usuario y clave | Planea la prevención: mapa, lista, plan, indicadores, asistente de IA | Inmuebles, puntajes, plan y datos agregados de hogares |
+| Analista de riesgo | Usuario y clave | Planea la prevención: mapa, lista, plan, indicadores, asistente de IA Atlas | Inmuebles, puntajes, plan y datos agregados de hogares |
 | Técnico de campo | Usuario y clave | Registra visitas sin conexión y actualiza el estado de seguimiento | Su lista de visitas y los datos físicos de esos inmuebles; no ve datos de hogares |
 | Ciudadano | Sin inicio de sesión | Consulta el riesgo de su zona o barrio y busca su dirección | Datos agregados por zona o barrio; para una dirección, solo nivel, tipo de amenaza y recomendaciones |
 
@@ -32,8 +32,8 @@ Table: Roles de Datos y territorio. {#tbl:roles}
 
 ## Entorno de operación
 
-- **Despliegue:** Railway, con tres servicios separados: frontend, backend y base de datos PostgreSQL con PostGIS, todos con HTTPS (@CR-001, @NFR-017).
-- **IA:** servidor QVAC de la organización del reto (Qwen3.8-27B-Q4_K_M según el documento del reto), al que nunca se envían datos de hogares (@CR-002, @NFR-010).
+- **Despliegue:** Railway, con dos servicios: un servicio web en el que FastAPI sirve el frontend y la API desde el mismo dominio con HTTPS, y la base de datos PostgreSQL con PostGIS, accesible solo desde la red privada de Railway (@CR-001, @NFR-017).
+- **IA:** servidor QVAC de la organización del reto (modelo `qwen4-mtp`, descrito en el documento del reto como Qwen3.8-27B-Q4_K_M), al que nunca se envían datos de hogares (@CR-002, @NFR-010).
 - **App de campo:** aplicación de escritorio con el runtime de Pear, para laptop o tablet, distribuida por enlace `pear://` (@FR-048).
 - **Clientes:** navegadores de escritorio actuales para el analista y el administrador; navegadores de escritorio y móviles para el ciudadano.
 
@@ -58,7 +58,7 @@ Table: Roles de Datos y territorio. {#tbl:roles}
 |:-------|:-------|:-----------|
 | La consulta ciudadana por dirección expone el nivel de riesgo de inmuebles de terceros | Puede restar en el criterio de privacidad (10 %) | Solo nivel, tipo de amenaza y recomendaciones (@NFR-006); límite de consultas y bitácora (@NFR-007, @FR-037); decisión explícita del equipo |
 | El servidor QVAC compartido se satura o falla en la demo | El asistente no responde | Indicador de progreso, mensaje de servicio no disponible (@IR-003) y video de respaldo de la demo |
-| Las llamadas con herramientas del modelo son poco fiables | Respuestas erradas del asistente | Probar `/v1/models` y las tool calls el día 1; si fallan, el código elige la herramienta y el modelo solo redacta |
+| Las llamadas con herramientas del modelo son poco fiables | Respuestas erradas del asistente | Prueba inicial superada el 9 de diciembre de 2026 (una herramienta); probar el asistente completo el día 1 y, si falla, el código elige la herramienta y el modelo solo redacta |
 | Pears es una tecnología nueva para el equipo | Retrasos en el día 2 | Prueba temprana el día 1; prioridad *Debería* para la app de campo |
 | w2 estimado sale cercano a 0 | El modelo ignora la población vulnerable | Piso normativo de 0,3 documentado (@FR-046) y análisis de sensibilidad (@FR-047) |
 | Datos personales en un servicio en la nube (Railway) | Exposición ante una brecha | Cifrado en tránsito y en reposo (@NFR-017, @NFR-018), roles y bitácora |

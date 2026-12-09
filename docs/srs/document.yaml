@@ -2,7 +2,7 @@ type: srs
 title: "Datos y territorio"
 subtitle: "Especificación de requerimientos de software"
 authors:
-  - name: "SolveByGirls"
+  - name: "SolvedByGirls"
     affiliation: "Hackatón Territorios Inteligentes y Tether Caribe Hack 2026, Barranquilla"
 date: today
 version: "0.2"
@@ -21,8 +21,8 @@ toc: true
 requirements: requirements.yaml
 
 revisions:
-  - {version: "0.1", date: "2026-12-09", author: "SolveByGirls", changes: "Primera versión a partir de `idea.md`, los documentos de los dos retos y la revisión de antecedentes."}
-  - {version: "0.2", date: "2026-12-09", author: "SolveByGirls", changes: "Modelo estadístico con w1 y w2 estimados; despliegue en Railway e inferencia en el servidor QVAC; avisos de privacidad, cifrado y ocultamiento de conteos; distribución P2P y Hyperdrive; integración con canales de la Alcaldía; trabajo futuro."}
+  - {version: "0.1", date: "2026-12-09", author: "SolvedByGirls", changes: "Primera versión a partir de `idea.md`, los documentos de los dos retos y la revisión de antecedentes."}
+  - {version: "0.2", date: "2026-12-09", author: "SolvedByGirls", changes: "Modelo estadístico con w1 y w2 estimados; despliegue en Railway e inferencia en el servidor QVAC; avisos de privacidad, cifrado y ocultamiento de conteos; distribución P2P y Hyperdrive; integración con canales de la Alcaldía; trabajo futuro."}
 
 glossary:
   Amenaza: "Probabilidad e intensidad de un fenómeno (inundación, deslizamiento o incendio) en un sitio. El campo `nivel_amenaza` del sample describe el sitio, no el riesgo."

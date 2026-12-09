@@ -50,11 +50,11 @@ Imágenes satelitales o de drones, integración real con sistemas institucionale
 | API | FastAPI (REST + GeoJSON, documentación OpenAPI automática) | Interoperabilidad: catastro, SISBÉN y POT pueden consumirla |
 | Frontend | HTML + JavaScript + Leaflet (OSM) | Liviano, sin licencias, fácil de mantener |
 | Datos | PostgreSQL + PostGIS | Consultas geográficas y crecimiento a toda la ciudad |
-| Despliegue | **Railway**: tres servicios separados (frontend, backend y base de datos) | Bajo costo, despliegue sencillo, URL pública para el jurado |
+| Despliegue | **Railway**: dos servicios: un servicio web (FastAPI sirve la API y el frontend compilado desde el mismo dominio) y la base de datos | Bajo costo, despliegue sencillo, URL pública para el jurado |
 | IA | **Servidor QVAC de la organización** (Qwen, API compatible con OpenAI y con tool calls); el equipo ya tiene la API key | Inferencia con QVAC sin depender del hardware del equipo (sección 9) |
 | P2P | Pears (Pear runtime, Hypercore, Autobase, Hyperdrive) | Visitas de campo sin conexión, distribución de la app y datos compartidos entre entidades (sección 9) |
 
-> Decisión del 9 de diciembre de 2026: se descarta la ejecución local y Holesail queda como trabajo futuro. La aplicación va en Railway y la IA en el servidor QVAC de la organización, opción que el reto QVAC permite de forma explícita.
+> Decisión del 9 de diciembre de 2026: se descarta la ejecución local y Holesail queda como trabajo futuro. La aplicación va en Railway y la IA en el servidor QVAC de la organización, opción que el reto QVAC permite de forma explícita. Ajuste del mismo día: el backend y el frontend van en un solo servicio web; la base de datos sigue aparte, sin dominio público.
 
 Estructura propuesta:
 ```
@@ -189,8 +189,8 @@ Para el reto QVAC se suman los entregables de la sección 9.
 4. Lista priorizada, filtros, ficha y matriz de riesgo.
 5. Plan por zona, indicadores y meta de reducción.
 6. Roles, aviso de privacidad, cifrado y vista ciudadana con conteos pequeños ocultos.
-7. Despliegue en Railway (frontend, backend y base de datos).
-8. Capa QVAC: asistente del analista con tool calls → ficha familiar en lenguaje sencillo.
+7. Despliegue en Railway: un servicio web (backend y frontend) y la base de datos.
+8. Capa QVAC: Atlas, el asistente del analista con tool calls → ficha familiar en lenguaje sencillo.
 9. Bonus: costeo → alerta por lluvia → notificaciones simuladas.
 10. Capa Pears: app de campo sin conexión → sincronización P2P → distribución por `pear://` → datos compartidos entre entidades.
 
@@ -207,7 +207,7 @@ Para el reto QVAC se suman los entregables de la sección 9.
 **La IA explica y consulta; no decide el riesgo.** El puntaje, el nivel y el plan salen de la ecuación y las reglas de las secciones 4 y 5. El modelo de lenguaje solo traduce esos resultados a lenguaje natural y responde preguntas llamando a la API.
 
 ### Funcionalidades
-1. **Asistente del analista (QVAC + tool calls)**. Chat en el que el analista pregunta, por ejemplo: "¿Qué zonas atiendo primero y por qué?", "¿Cuántos menores de 5 años quedan en riesgo crítico en ZD-02?" o "¿Qué sale más barato en ZI-04, mitigar o reubicar?". El modelo llama a herramientas que envuelven la API:
+1. **Atlas, el asistente del analista (QVAC + tool calls)**. Chat en el que el analista pregunta, por ejemplo: "¿Qué zonas atiendo primero y por qué?", "¿Cuántos menores de 5 años quedan en riesgo crítico en ZD-02?" o "¿Qué sale más barato en ZI-04, mitigar o reubicar?". El modelo llama a herramientas que envuelven la API:
    - `ranking_zonas(tipo_amenaza?, localidad?)`
    - `plan_zona(id_zona)`
    - `explicar_inmueble(id_inmueble)` (solo atributos físicos y puntaje; nunca datos de hogares)
@@ -233,8 +233,8 @@ Para el reto QVAC se suman los entregables de la sección 9.
 ### Ruta de datos e inferencia
 ```
 [Datos del sample] → pipeline Python (limpieza, modelo, plan) → PostgreSQL + PostGIS  ┐
-                                                                                        │ Railway
-   Frontend (Leaflet) ◄── HTTPS ──► Backend FastAPI (REST + GeoJSON, roles) ◄──────────┘
+                                                                                        │ Railway (red privada)
+   Navegador ◄── HTTPS ──► Servicio web FastAPI (frontend Leaflet + API REST/GeoJSON, roles) ◄┘
                                          │                    ▲
                     tool calls (HTTPS)   │                    │ visitas sincronizadas
                                          ▼                    │
@@ -258,14 +258,14 @@ Para el reto QVAC se suman los entregables de la sección 9.
 - Demo en vivo: el asistente respondiendo con QVAC y dos equipos sincronizando una visita sin internet. En el pitch se explica que la inferencia corre en el servidor QVAC de la organización, opción prevista por el reto.
 
 ### Modelos de QVAC
-- **En el servidor de la organización** (el que usaremos): Qwen3.8-27B-Q4_K_M según el documento del reto. En los ejemplos del documento la respuesta reporta el modelo `qwen4-mtp` y la llamada con herramientas usa `"model": "swift-1.5"`. Hay que **consultar `/v1/models` con la API key** para confirmar el nombre exacto y probar las tool calls antes de programar el asistente.
+- **En el servidor de la organización** (el que usaremos): el modelo es **`qwen4-mtp`** (servido con llama.cpp), el único que lista `/v1/models`; el documento del reto lo describe como Qwen3.8-27B-Q4_K_M. Prueba del 9 de diciembre de 2026: la conexión valida el certificado sin configuración extra y una llamada con una herramienta (`plan_zona`) devolvió la llamada correcta en unos 3 segundos. La respuesta trae un campo `reasoning_content` con el razonamiento interno del modelo, que no se muestra al usuario. El nombre `swift-1.5` de los ejemplos del documento no existe en el servidor.
 - **Qué más ofrece QVAC** (solo con la SDK en un equipo propio, por eso queda como trabajo futuro): modelos de texto en formato GGUF (ejemplos de su documentación: Llama 3.2 1B/3B, Qwen3 1.7B y 4B), embeddings (GTE Large) para búsqueda semántica, voz a texto (Whisper, Parakeet), texto a voz, traducción (Bergamot) y OCR.
 
 ### Cómo puntúa en cada reto
 | Pieza | Territorios Inteligentes | QVAC by Tether |
 |---|---|---|
 | Modelo estadístico y plan explicables | Calidad técnica, impacto, plan | Problema e impacto |
-| Asistente con tool calls | Facilidad de uso para funcionarios | Implementación de QVAC, diseño |
+| Atlas (asistente con tool calls) | Facilidad de uso para funcionarios | Implementación de QVAC, diseño |
 | Ficha familiar en lenguaje sencillo | Bonus (ficha para la familia) | Implementación de QVAC, diseño |
 | Visitas de campo P2P, `pear://` y Hyperdrive | Bonus (registro de visitas) | Implementación de Pears |
 | Despliegue en Railway | Viabilidad (bajo costo, URL pública) | Arquitectura técnica |
@@ -307,4 +307,4 @@ No encontramos un canal oficial de alertas por WhatsApp de la Oficina de Gestió
 - Diseño de la interfaz: pantallas por definir.
 - Crear el repositorio público cuando el equipo lo indique (`.gitignore` y `.env.example` ya están listos).
 - Confirmar con la organización que el proyecto se puede presentar a los dos retos (el equipo confirmó que sí).
-- Probar el servidor QVAC: nombre del modelo en `/v1/models` y fiabilidad de las tool calls.
+- ~~Probar el servidor QVAC~~ Hecho el 9 de diciembre de 2026: modelo `qwen4-mtp` y tool calls funcionando con una herramienta. Falta probar el asistente completo con varias preguntas y herramientas.

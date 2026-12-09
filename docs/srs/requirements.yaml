@@ -462,11 +462,11 @@ requirements:
 
   # ---------------------------------------------------------------- IA local (QVAC)
   - id: FR-038
-    title: "Asistente del analista con herramientas"
+    title: "Atlas, asistente del analista con herramientas"
     type: functional
     priority: must
     status: proposed
-    description: "El sistema debe ofrecer al analista un asistente conversacional ejecutado con QVAC que responde llamando a las herramientas `ranking_zonas`, `plan_zona`, `explicar_inmueble`, `meta_reduccion`, `costeo` y `alertas_lluvia`."
+    description: "El sistema debe ofrecer al analista un asistente conversacional llamado Atlas, ejecutado con QVAC que responde llamando a las herramientas `ranking_zonas`, `plan_zona`, `explicar_inmueble`, `meta_reduccion`, `costeo` y `alertas_lluvia`."
     acceptance:
       - "Dada la pregunta «¿qué zonas atiendo primero y por qué?», cuando el analista la envía, entonces el asistente llama a `ranking_zonas` y responde con las 3 primeras zonas y su justificación."
     verification: demonstration
@@ -941,10 +941,10 @@ requirements:
     type: constraint
     priority: must
     status: proposed
-    description: "La aplicación debe desplegarse en Railway como tres servicios separados: frontend, backend y base de datos PostgreSQL con PostGIS, todos con HTTPS."
-    rationale: "Decisión del equipo del 9 de diciembre de 2026: URL pública para el jurado a bajo costo. Railway solo aloja la aplicación; no ejecuta inferencia de IA."
+    description: "La aplicación debe desplegarse en Railway como dos servicios: un servicio web que sirve el frontend y la API desde el mismo dominio con HTTPS, y la base de datos PostgreSQL con PostGIS, accesible solo desde la red privada de Railway."
+    rationale: "Decisión del equipo del 9 de diciembre de 2026: URL pública para el jurado a bajo costo. Railway solo aloja la aplicación; no ejecuta inferencia de IA. El mismo día el equipo decidió unir el frontend y el backend en un solo servicio web para simplificar el despliegue y evitar configurar CORS."
     acceptance:
-      - "Dado el proyecto en Railway, cuando se revisa, entonces existen los tres servicios y solo el frontend y la API tienen dominio público."
+      - "Dado el proyecto en Railway, cuando se revisa, entonces existen dos servicios, solo el servicio web tiene dominio público y la base de datos no se expone a internet."
       - "Dado el despliegue, cuando el jurado abre la URL, entonces la vista ciudadana carga sin instalar nada."
     verification: demonstration
     source: [BR-007, BR-008]
@@ -953,7 +953,7 @@ requirements:
     type: constraint
     priority: must
     status: proposed
-    description: "Toda la inferencia debe ejecutarse en el servidor QVAC que la organización del reto ofrece a los equipos (Qwen3.8-27B-Q4_K_M según el documento del reto); el nombre exacto del modelo debe confirmarse en `/v1/models` antes de programar el asistente."
+    description: "Toda la inferencia debe ejecutarse en el servidor QVAC que la organización del reto ofrece a los equipos (modelo `qwen4-mtp`, confirmado en `/v1/models` el 9 de diciembre de 2026)."
     rationale: "El reto QVAC permite usar este servidor cuando el equipo no tiene capacidad de cómputo."
     acceptance:
       - "Dada la configuración del backend, cuando se revisa, entonces `QVAC_BASE_URL` apunta al servidor de la organización y `QVAC_MODEL` coincide con un modelo listado en `/v1/models`."
