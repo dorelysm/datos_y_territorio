@@ -17,7 +17,8 @@ healthcheck (`/api/salud`) y la política de reinicio.
 
 | Variable | Valor | Notas |
 |---|---|---|
-| `ENTORNO` | `prod` | Activa las validaciones de seguridad, cookie `Secure` y HSTS. |
+| `ENTORNO` | `prod` | Activa las validaciones de seguridad, cookie `Secure` y HSTS, y oculta `/docs`. |
+| `PORT` | `8000` | Debe coincidir con el puerto del dominio público. |
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` | Referencia a la base del proyecto (ajusta `Postgres` al nombre de tu servicio). |
 | `SECRET_KEY` | cadena aleatoria de 32+ caracteres | `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
 | `DATA_ENCRYPTION_KEY` | clave Fernet | `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
@@ -28,7 +29,8 @@ healthcheck (`/api/salud`) y la política de reinicio.
 | `CORS_ORIGINS` | vacío | Misma origen: la interfaz y la API salen del mismo dominio. |
 | `CAMPO_INGEST_TOKEN` | opcional, 32+ caracteres | Solo si el nodo central de campo enviará datos; vacío apaga la ingesta. |
 
-No definas `PORT`: Railway lo inyecta y el contenedor lo usa. La API se niega a arrancar en `prod` con
+Define `PORT=8000`, el mismo puerto al que apunta el dominio público (Settings > Networking del servicio).
+Si no coinciden, el dominio responde 502. La API se niega a arrancar en `prod` con
 secretos ausentes o débiles (ver `api/config.py`); el error aparece en los logs del despliegue.
 
 ## 3. Cargar los datos (una sola vez)
@@ -79,9 +81,9 @@ indica el archivo y la columna con problemas. La carga es repetible: puedes volv
 - **Nunca subas `.env` al repositorio**; las variables viven solo en Railway. `.dockerignore` lo deja fuera de la imagen.
 - **Mantén estable `DATA_ENCRYPTION_KEY`.** Si cambia, los hogares ya cargados no se pueden descifrar
   (ver `api/README.md`). Guárdala en un gestor de secretos aparte.
-- **`/docs` y `/openapi.json` son públicos** (Swagger describe todos los endpoints, sin datos). Si no los
-  quieres expuestos, hay que deshabilitarlos en la aplicación.
+- **En producción no se publican `/docs`, `/redoc` ni `/openapi.json`** (responden 404). Para consultar la
+  documentación de la API, arráncala en local con `ENTORNO=dev`.
 - La imagen pesa más de lo habitual por pandas, geopandas y pyproj (necesarios para la carga desde el
   panel de administración).
-- Las imágenes de la interfaz pesan unos 1,7 MB en total (más 1,6 MB de una copia sin uso); conviene
+- Las imágenes de la interfaz pesan unos 1,7 MB en total ; conviene
   optimizarlas antes de la demostración final.

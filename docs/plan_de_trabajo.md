@@ -95,8 +95,8 @@ Este plan reúne todo lo necesario para terminar "Datos y territorio" en los dos
 
 | ID | Tarea | Requisitos | Prioridad | Depende de | Responsable | Estado |
 |---|---|---|---|---|---|---|
-| T-47 | Desplegar en Railway el servicio web (FastAPI sirve frontend y API) y la base de datos, con HTTPS | CR-001, NFR-017 | Debe | T-46 | por asignar | [ ] |
-| T-48 | Configurar las variables de entorno y los secretos fuera del repositorio | CR-005, NFR-004 | Debe | T-47 | por asignar | [ ] |
+| T-47 | Desplegar en Railway el servicio web (FastAPI sirve frontend y API) y la base de datos, con HTTPS | CR-001, NFR-017 | Debe | T-46 | dorelysm | [x] |
+| T-48 | Configurar las variables de entorno y los secretos fuera del repositorio | CR-005, NFR-004 | Debe | T-47 | dorelysm | [x] |
 | T-49 | Ejecutar la prueba de rendimiento | TC-009 | Debe | T-47 | por asignar | [ ] |
 | T-50 | Ejecutar la revisión de arquitectura | TC-012 | Debe | T-48 | por asignar | [ ] |
 

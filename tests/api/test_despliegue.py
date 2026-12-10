@@ -46,3 +46,10 @@ def test_hsts_solo_en_produccion(cliente_nuevo):
 def test_produccion_rechaza_clave_de_desarrollo(url):
     with pytest.raises((ConfigError, ValueError)):
         _settings_prod(DATABASE_URL=url)
+
+
+@pytest.mark.parametrize("ruta", ["/docs", "/redoc", "/openapi.json"])
+def test_documentacion_oculta_en_produccion(ruta, cliente_nuevo):
+    with TestClient(create_app(_settings_prod(), crear_en_arranque=False)) as cliente:
+        assert cliente.get(ruta).status_code == 404
+    assert cliente_nuevo().get(ruta).status_code == 200  # en desarrollo sigue disponible
