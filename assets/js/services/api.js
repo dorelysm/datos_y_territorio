@@ -11,7 +11,7 @@ class ApiError extends Error {
 
 const SIN_AVISO = ["/api/auth/login", "/api/auth/yo"];
 
-async function pedir(method, url, data) {
+async function pedir(method, url, data, signal) {
   const headers = { Accept: "application/json" };
   if (data !== undefined) headers["Content-Type"] = "application/json";
   if (method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
@@ -22,9 +22,11 @@ async function pedir(method, url, data) {
       method,
       headers,
       credentials: "same-origin",
+      signal,
       body: data === undefined ? undefined : JSON.stringify(data),
     });
-  } catch {
+  } catch (problem) {
+    if (problem?.name === "AbortError") throw problem;
     throw new ApiError("No hay conexión con el servidor. Intenta de nuevo.", 0);
   }
 
@@ -84,3 +86,8 @@ export async function logout() {
 }
 
 export const aceptarAviso = () => pedir("POST", "/api/auth/aceptar-aviso");
+
+// Capas GeoJSON del mapa. Las zonas y los cauces son públicas; los inmuebles exigen analista o administrador.
+export const obtenerZonas = (signal) => pedir("GET", "/api/capas/zonas.geojson", undefined, signal);
+export const obtenerCauces = (signal) => pedir("GET", "/api/capas/cauces.geojson", undefined, signal);
+export const obtenerInmuebles = (signal) => pedir("GET", "/api/capas/inmuebles.geojson", undefined, signal);

@@ -162,3 +162,59 @@ def test_frontend_por_defecto_es_dist_si_existe(tmp_path, monkeypatch):
     (tmp_path / "dist").mkdir()
     (tmp_path / "dist" / "index.html").write_text("x", encoding="utf-8")
     assert _settings().carpeta_frontend == tmp_path / "dist"
+
+
+# ---- Mapa (Leaflet + OpenStreetMap) -----------------------------------------------------
+
+def _directivas(csp: str) -> dict[str, list[str]]:
+    out = {}
+    for parte in csp.split(";"):
+        trozos = parte.split()
+        if trozos:
+            out[trozos[0]] = trozos[1:]
+    return out
+
+
+def test_csp_solo_abre_img_src_para_teselas_osm(web):
+    csp = web.get("/").headers["content-security-policy"]
+    d = _directivas(csp)
+    assert d["img-src"] == ["'self'", "data:", "https://tile.openstreetmap.org"]
+    for nombre in ("script-src", "style-src", "connect-src"):
+        assert d[nombre] == ["'self'"], nombre
+    assert "unsafe-inline" not in csp and "unsafe-eval" not in csp
+
+
+def _fuentes_js():
+    return [f for f in [*JS.rglob("*.js"), *JS.rglob("*.jsx")] if "node_modules" not in f.parts and "dist" not in f.parts]
+
+
+def test_sin_html_en_popups_ni_innerhtml_peligroso():
+    """Los popups reciben nodos DOM (textContent), nunca cadenas ni plantillas: bindPopup(string) usa innerHTML."""
+    malos = []
+    patron = re.compile(r"\b(?:bindPopup|bindTooltip|setContent)\s*\(\s*[\"'`]")
+    for f in _fuentes_js():
+        txt = f.read_text(encoding="utf-8")
+        for m in patron.finditer(txt):
+            malos.append(f"{f.relative_to(RAIZ)}:{txt.count(chr(10), 0, m.start()) + 1}")
+        assert "dangerouslySetInnerHTML" not in txt, f.name
+        assert "innerHTML" not in txt and "outerHTML" not in txt, f.name
+    assert not malos, f"HTML como cadena en popups/tooltips: {malos}"
+
+
+def test_sin_scripts_ni_estilos_de_cdn():
+    cdn = re.compile(r"https?://[^\s\"'`)]*(?:unpkg|cdnjs|jsdelivr|cdn\.)[^\s\"'`)]*", re.I)
+    archivos = [RAIZ / "index.html", *_fuentes_js(), *(RAIZ / "assets" / "css").rglob("*.css")]
+    for f in archivos:
+        if f.exists():
+            assert not cdn.search(f.read_text(encoding="utf-8")), f.name
+
+
+def test_mapa_usa_helpers_de_api_y_leaflet_fijado():
+    api = (JS / "services" / "api.js").read_text(encoding="utf-8")
+    for fn, capa in (("obtenerZonas", "zonas"), ("obtenerCauces", "cauces"), ("obtenerInmuebles", "inmuebles")):
+        assert re.search(rf"export const {fn}\s*=.*/api/capas/{capa}\.geojson", api), fn
+    mapa = (JS / "components" / "mapaRiesgo.jsx").read_text(encoding="utf-8")
+    assert "services/api.js" in mapa and "fetch(" not in mapa
+    import json
+    dep = json.loads((RAIZ / "package.json").read_text(encoding="utf-8"))["dependencies"]["leaflet"]
+    assert re.fullmatch(r"[\^~]?1\.9\.\d+", dep), dep

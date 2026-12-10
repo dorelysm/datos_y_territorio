@@ -1,5 +1,9 @@
-// Panel del administrador (marcador de posición): cabecera, espacio para el mapa y Edificio García.
-// Todavía no consulta la API; el mapa y las herramientas de administración llegan después.
+// Panel de analista y administrador: cabecera, mapa interactivo y Edificio García.
+// Las herramientas de administración llegan después.
+import { MapaRiesgo } from "../components/mapaRiesgo.jsx";
+
+const ROLES = { administrador: "administrador", analista: "analista" };
+
 export function AdminLayout({ user, onLogout }) {
   return (
     <div className="tablero">
@@ -9,7 +13,7 @@ export function AdminLayout({ user, onLogout }) {
         </h1>
         <div className="tablero-aviso">
           <details className="perfil">
-            <summary aria-label="Perfil del administrador">
+            <summary aria-label={`Perfil del ${ROLES[user.rol] ?? "usuario"}`}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="8" r="4.5" />
                 <path d="M3 22c0-5 4-8 9-8s9 3 9 8z" />
@@ -23,9 +27,8 @@ export function AdminLayout({ user, onLogout }) {
         </div>
       </header>
 
-      {/* Aquí irá el mapa interactivo. */}
       <section id="mapa" className="mapa" aria-label="Mapa interactivo">
-        <p>Mapa interactivo: próximamente</p>
+        <MapaRiesgo />
       </section>
 
       <img className="tablero-edificio" src="/assets/images/edificio-garcia.png" alt="" />

@@ -16,6 +16,8 @@ const knownHashes = ["", "#", "#/", "#/inicio", "#/ingreso"];
 const knownPaths = ["/", "/index.html"];
 const isKnown = () => knownPaths.includes(location.pathname) && knownHashes.includes(location.hash.split("?")[0]);
 const isAdmin = (user) => user?.rol === "administrador";
+// Analista y administrador ven el panel con el mapa; el técnico conserva la pantalla de inicio.
+const usesPanel = (user) => user?.rol === "administrador" || user?.rol === "analista";
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const root = document.querySelector("app");
@@ -55,11 +57,11 @@ function App() {
   const notFound = !isKnown();
   const checking = user === undefined;
   const route = user ? "#/inicio" : "#/ingreso";
-  const viewName = notFound ? "404" : user ? (isAdmin(user) ? "admin" : "inicio") : "ingreso";
+  const viewName = notFound ? "404" : user ? (usesPanel(user) ? "admin" : "inicio") : "ingreso";
 
   useLayoutEffect(() => {
     document.body.classList.toggle("pagina-404", notFound);
-    document.body.classList.toggle("pagina-admin", !notFound && isAdmin(user));
+    document.body.classList.toggle("pagina-admin", !notFound && usesPanel(user));
     if (!notFound && !checking && location.hash !== route) history.replaceState(null, "", route);
     // Nada se puede tocar mientras dura la intro o el destello del botón.
     root.inert = loading || starring;
@@ -116,7 +118,7 @@ function App() {
   let view = null;
   if (notFound) view = <NotFoundLayout />;
   else if (checking) view = null;
-  else if (isAdmin(user)) view = <AdminLayout user={user} onLogout={endSession} />;
+  else if (usesPanel(user)) view = <AdminLayout user={user} onLogout={endSession} />;
   else if (user) view = <HomeLayout user={user} onUserChange={setUser} onLogout={endSession} />;
   else {
     view = (
