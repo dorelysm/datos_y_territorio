@@ -129,7 +129,7 @@ Este plan reúne todo lo necesario para terminar "Datos y territorio" en los dos
 |---|---|---|---|---|---|---|
 | T-64 | Mostrar la lista de visitas del técnico | FR-042 | Debería | T-25, T-32 | por asignar | [ ] |
 | T-65 | Implementar el formulario de visita sin conexión, con almacenamiento cifrado | FR-043, NFR-013, NFR-019, DR-004 | Debería | T-64 | por asignar | [ ] |
-| T-66 | Sincronizar las visitas entre pares | FR-044 | Debería | T-65 | por asignar | [ ] |
+| T-66 | Sincronizar las visitas entre pares | FR-044 | Debería | T-65 | dorelysm | [x] |
 | T-67 | Recalcular el puntaje del inmueble tras cada visita | FR-045 | Debería | T-07, T-66 | por asignar | [ ] |
 | T-68 | Distribuir la app de campo por enlace `pear://` | FR-048 | Debería | T-65 | por asignar | [ ] |
 | T-69 | Compartir las capas y el plan por Hyperdrive de solo lectura | FR-049 | Podría | T-20, T-26, T-68 | por asignar | [ ] |
@@ -140,7 +140,7 @@ Este plan reúne todo lo necesario para terminar "Datos y territorio" en los dos
 | ID | Tarea | Requisitos | Prioridad | Depende de | Responsable | Estado |
 |---|---|---|---|---|---|---|
 | T-71 | Escribir el README con la instalación (backend, frontend, base de datos, variables y runtime de Pear) | Entregables de `idea.md` §7 y §9 | Debe | T-47, T-48 | por asignar | [ ] |
-| T-72 | Crear el diagrama de la ruta de datos e inferencia | Entregable del reto QVAC (`idea.md` §9) | Debe | T-51 | por asignar | [ ] |
+| T-72 | Crear el diagrama de la ruta de datos e inferencia | Entregable del reto QVAC (`idea.md` §9) | Debe | T-51 | dorelysm | [x] |
 | T-73 | Escribir el documento de integración (máximo 3 páginas; Ley 1523, art. 45) | Entregable 4 de `idea.md` §7 | Debe | T-26, T-47 | por asignar | [ ] |
 | T-74 | Preparar el pitch de 5 minutos con demo en vivo, video de respaldo y aviso de que los datos son sintéticos | CR-004 | Debe | T-57, T-63, T-66 | por asignar | [ ] |
 | T-75 | Publicar el repositorio público (`dorelysm/datos_y_territorio`, ya público) | Sin ID (`idea.md` §11) | Debe | Ninguna | por asignar | [x] |
