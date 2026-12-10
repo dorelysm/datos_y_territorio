@@ -1,0 +1,60 @@
+/* Tailwind sin su reset global (preflight) para no alterar el resto de la app.
+   Las utilidades van sin @layer para que le ganen a assets/css/styles.css, y solo
+   se generan para los archivos de esta carpeta. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" source(none);
+@source "./";
+
+/* Tres colores y dos fuentes, tomados de assets/css/styles.css. */
+@theme inline {
+  --color-*: initial;
+  --color-vino: var(--vinotinto);
+  --color-arena: var(--crema);
+  --color-mostaza: var(--mostaza);
+
+  --font-deco: var(--fuente-deco);
+  --font-texto: var(--fuente-texto);
+}
+
+/* Reset mínimo, solo dentro de la simulación. :where() deja que las utilidades manden. */
+:where(.simulacion, .simulacion *) {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:where(.simulacion) h1,
+:where(.simulacion) h2 {
+  margin: 0;
+  font: inherit;
+  letter-spacing: normal;
+  text-align: inherit;
+  text-transform: inherit;
+}
+
+:where(.simulacion button) {
+  font: inherit;
+  color: inherit;
+}
+
+:where(.simulacion img) {
+  display: block;
+  max-width: 100%;
+}
+
+.simulacion ::selection {
+  background: var(--vinotinto);
+  color: var(--crema);
+}
+
+/* Cinta de peligro de los bordes. */
+.cinta {
+  background: repeating-linear-gradient(-45deg, var(--vinotinto) 0 22px, var(--crema) 22px 44px);
+}
+
+/* Trama de puntos, como una fotocopia. */
+.grano {
+  background-image: radial-gradient(var(--vinotinto) 1px, transparent 1.4px);
+  background-size: 7px 7px;
+  opacity: 0.22;
+}

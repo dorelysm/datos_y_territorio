@@ -1,0 +1,5 @@
+/* Solo para la página suelta alerta.html. */
+body {
+  margin: 0;
+  background: var(--mostaza);
+}

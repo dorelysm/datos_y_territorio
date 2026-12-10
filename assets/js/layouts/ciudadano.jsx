@@ -1,6 +1,6 @@
 // Vista ciudadana sin inicio de sesión (FR-032, FR-033): mapa público, tabla y consulta por dirección o barrio.
 // Solo usa endpoints públicos; nunca pide inmuebles ni eventos.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { MapaCiudadano } from "../components/mapaCiudadano.jsx";
 import { EnlaceAviso, PuertaAviso } from "../components/avisoPrivacidad.jsx";
 import { RegistroCiudadano, useBarrios } from "../components/registroCiudadano.jsx";
@@ -9,9 +9,17 @@ import {
   obtenerPerfilCiudadano,
 } from "../services/api.js";
 
+// La simulación (GSAP, Framer Motion) solo se descarga cuando alguien la abre.
+const FireRiskSimulation = lazy(() =>
+  import("../alerta/FireRiskSimulation.jsx").then((m) => ({ default: m.FireRiskSimulation })));
+
 const NOMBRE_TIPO = { inundacion: "Inundación", deslizamiento: "Deslizamiento", incendio_forestal: "Incendio forestal" };
 const nombreTipo = (tipo) => NOMBRE_TIPO[tipo] ?? tipo ?? "Sin dato";
 const nombreNivel = (nivel) => (nivel ? nivel.charAt(0).toUpperCase() + nivel.slice(1) : "Sin dato");
+
+// Solo se ofrece la simulación si la dirección o el barrio consultado registra incendio forestal.
+const tieneRiesgoIncendio = (r) =>
+  r.tipo_amenaza === "incendio_forestal" || r.resumen_barrio?.some((f) => f.tipo_amenaza === "incendio_forestal");
 
 function Recomendaciones({ lista }) {
   if (!lista?.length) return null;
@@ -198,6 +206,7 @@ export function CiudadanoLayout({ user, onLogout, onUserChange }) {
   const [resultado, setResultado] = useState(null);
   const [error, setError] = useState("");
   const aborto = useRef(null);
+  const [simulando, setSimulando] = useState(false);
 
   async function enviar(event) {
     event.preventDefault();
@@ -257,6 +266,18 @@ export function CiudadanoLayout({ user, onLogout, onUserChange }) {
           {error && <p className="ciudadano-error">{error}</p>}
           {resultado && <Resultado r={resultado} />}
         </div>
+        {resultado && tieneRiesgoIncendio(resultado) && (
+          <p>
+            <button type="button" className="boton" onClick={() => setSimulando(true)}>
+              Simulación de incendio
+            </button>
+          </p>
+        )}
+        {simulando && (
+          <Suspense fallback={<p role="status">Cargando simulación…</p>}>
+            <FireRiskSimulation isSimulationActive barrio={resultado?.barrio} onClose={() => setSimulando(false)} />
+          </Suspense>
+        )}
       </section>
 
       {!user && (
