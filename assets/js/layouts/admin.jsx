@@ -9,6 +9,7 @@ import { MapaRiesgo } from "../components/mapaRiesgo.jsx";
 import { ListaPriorizada } from "../components/listaPriorizada.jsx";
 import { VistaPlan } from "../components/vistaPlan.jsx";
 import { VistaZonas } from "../components/vistaZonas.jsx";
+import { VistaAtlas } from "../components/vistaAtlas.jsx";
 import { FichaInmueble } from "../components/fichaInmueble.jsx";
 import { GestionUsuarios } from "../components/gestionUsuarios.jsx";
 import { PuertaAviso } from "../components/avisoPrivacidad.jsx";
@@ -19,11 +20,12 @@ const ROLES = { administrador: "administrador", analista: "analista" };
 export function AdminLayout({ user, onLogout, onUserChange }) {
   const esAdmin = user.rol === "administrador";
   const vistas = esAdmin
-    ? [{ id: "mapa", nombre: "Mapa" }, { id: "prioridad", nombre: "Prioridad" }, { id: "zonas", nombre: "Zonas" }, { id: "plan", nombre: "Plan" },
+    ? [{ id: "mapa", nombre: "Mapa" }, { id: "prioridad", nombre: "Prioridad" }, { id: "zonas", nombre: "Zonas" }, { id: "plan", nombre: "Plan" }, { id: "atlas", nombre: "Atlas" },
       { id: "usuarios", nombre: "Usuarios" }, { id: "alertas", nombre: "Alertas" }]
-    : [{ id: "mapa", nombre: "Mapa" }, { id: "prioridad", nombre: "Prioridad" }, { id: "zonas", nombre: "Zonas" }, { id: "plan", nombre: "Plan" }];
+    : [{ id: "mapa", nombre: "Mapa" }, { id: "prioridad", nombre: "Prioridad" }, { id: "zonas", nombre: "Zonas" }, { id: "plan", nombre: "Plan" }, { id: "atlas", nombre: "Atlas" }];
   const [vista, setVista] = useState("mapa");
   const [zonaInicial, setZonaInicial] = useState("");
+  const [chatAtlas, setChatAtlas] = useState([]); // conversación con Atlas: sobrevive al cambio de vista
   const [ficha, setFicha] = useState(null); // id del inmueble cuya ficha está abierta
   const disparador = useRef(null); // elemento que abrió la ficha, para devolverle el foco al cerrarla
   const actual = vistas.some((v) => v.id === vista) ? vista : "mapa";
@@ -116,6 +118,7 @@ export function AdminLayout({ user, onLogout, onUserChange }) {
             {actual === "prioridad" && <ListaPriorizada onFicha={abrirFicha} zonaInicial={zonaInicial} />}
             {actual === "zonas" && <VistaZonas onVerInmuebles={verInmueblesDeZona} />}
             {actual === "plan" && <VistaPlan />}
+            {actual === "atlas" && <VistaAtlas historial={chatAtlas} setHistorial={setChatAtlas} />}
             {actual === "usuarios" && <GestionUsuarios />}
             {actual === "alertas" && <SimularAlerta />}
           </PuertaAviso>

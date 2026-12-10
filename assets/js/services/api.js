@@ -132,3 +132,5 @@ export const obtenerSeguimiento = (id, signal) =>
   pedir("GET", `/api/inmuebles/${encodeURIComponent(id)}/seguimiento`, undefined, signal);
 export const obtenerResumenPlan = (signal) => pedir("GET", "/api/plan/resumen", undefined, signal);
 export const obtenerPlan = (signal) => pedir("GET", "/api/plan", undefined, signal);
+// Atlas (analista y administrador): pregunta en lenguaje natural; responde con QVAC y las herramientas usadas.
+export const preguntarAtlas = (pregunta) => pedir("POST", "/api/asistente/preguntar", { pregunta });
