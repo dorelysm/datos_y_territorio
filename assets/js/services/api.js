@@ -92,3 +92,9 @@ export const obtenerZonas = (signal) => pedir("GET", "/api/capas/zonas.geojson",
 export const obtenerCauces = (signal) => pedir("GET", "/api/capas/cauces.geojson", undefined, signal);
 export const obtenerEventos = (signal) => pedir("GET", "/api/capas/eventos.geojson", undefined, signal);
 export const obtenerInmuebles = (signal) => pedir("GET", "/api/capas/inmuebles.geojson", undefined, signal);
+
+// Vista ciudadana (sin sesión): agregados con conteos ocultos y consulta por dirección.
+// Un 429 llega como ApiError con el texto de `detail` del servidor (ver `pedir`).
+export const obtenerPublicoZonas = (signal) => pedir("GET", "/api/publico/zonas", undefined, signal);
+export const consultarDireccion = (direccion, signal) =>
+  pedir("GET", `/api/publico/consulta?direccion=${encodeURIComponent(direccion)}`, undefined, signal);

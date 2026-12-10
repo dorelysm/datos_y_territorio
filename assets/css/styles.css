@@ -948,6 +948,274 @@ h1 {
   text-align: center;
 }
 
+/* ===== Enlace a la vista ciudadana en el ingreso ===== */
+.login-pila {
+  width: 100%;
+  max-width: 420px;
+}
+
+.enlace-ciudadano {
+  margin-top: 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+.enlace-ciudadano a,
+.ciudadano-enlace {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  background: var(--amarillo-claro);
+  color: var(--vinotinto-oscuro);
+  font-weight: 600;
+}
+
+.enlace-ciudadano a:focus-visible,
+.ciudadano-enlace:focus-visible,
+.aviso-enlace:focus-visible,
+.ciudadano-campo input:focus-visible,
+.aviso-dialogo .boton:focus-visible {
+  outline: 3px solid var(--vinotinto);
+  outline-offset: 2px;
+}
+
+/* ===== Aviso de privacidad ===== */
+.aviso-texto {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--texto-input);
+  text-align: left;
+}
+
+.aviso-texto h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.aviso-texto h3 {
+  margin: 0.75rem 0 0.2rem;
+  font-size: 0.95rem;
+}
+
+.aviso-texto ul {
+  padding-left: 1.25rem;
+}
+
+.aviso-enlace {
+  padding: 0.25rem 0.6rem;
+  border: 2px solid var(--vinotinto);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--vinotinto-oscuro);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.aviso-dialogo {
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: calc(100svh - 2rem);
+  margin: auto;
+  padding: 1.25rem;
+  overflow: auto;
+  border: 3px solid var(--mostaza);
+  border-radius: 1rem;
+  background: var(--amarillo-claro);
+  color: var(--texto-input);
+}
+
+.aviso-dialogo::backdrop {
+  background: rgba(60, 20, 15, 0.6);
+}
+
+.aviso-dialogo .boton {
+  margin-top: 1rem;
+}
+
+.aviso-puerta {
+  flex: 1;
+  min-height: 0;
+  padding: 1.25rem;
+  overflow: auto;
+  border-radius: 1.25rem;
+  background: var(--beige);
+}
+
+.aviso-puerta .error {
+  text-align: left;
+  color: var(--vinotinto-oscuro);
+}
+
+/* ===== Vista ciudadana (sin sesión) ===== */
+.pagina-ciudadana .fondo,
+.pagina-ciudadana .edificio,
+.pagina-ciudadana .garcia,
+.pagina-ciudadana .logo {
+  display: none;
+}
+
+body.pagina-ciudadana {
+  background: var(--crema);
+}
+
+body.pagina-ciudadana app .contenido {
+  display: block;
+  margin: 0;
+  width: 100%;
+  padding: 1rem;
+}
+
+.ciudadano {
+  --beige: #f2e3b3;
+  --colina: #8a6f10;
+  max-width: 64rem;
+  margin-inline: auto;
+  font-size: 0.9375rem;
+  color: var(--texto-input);
+}
+
+.ciudadano-cabecera,
+.ciudadano-bloque {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: var(--amarillo-claro);
+  box-shadow: 0 2px 8px rgba(60, 20, 15, 0.14);
+}
+
+.ciudadano h1 {
+  margin-bottom: 0.75rem;
+  font-size: 1.5rem;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+}
+
+.ciudadano h2 {
+  margin-bottom: 0.6rem;
+  font-size: 1.1rem;
+}
+
+.ciudadano h3 {
+  margin: 0.6rem 0 0.2rem;
+  font-size: 0.95rem;
+}
+
+.ciudadano-banner {
+  margin-bottom: 0.75rem;
+  padding: 0.4rem 0.75rem;
+  border: 2px solid var(--vinotinto);
+  border-radius: 6px;
+  background: var(--beige);
+  color: var(--vinotinto-oscuro);
+  font-weight: 600;
+  text-align: center;
+}
+
+.ciudadano-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+}
+
+.ciudadano-emergencia {
+  color: var(--vinotinto-oscuro);
+}
+
+.ciudadano-form label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-weight: 600;
+}
+
+.ciudadano-campo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ciudadano-campo input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  height: 2.5rem;
+  padding: 0 1rem;
+  border: 2px solid var(--vinotinto);
+  border-radius: 999px;
+  background: #fff8d6;
+  color: var(--texto-input);
+  font: inherit;
+}
+
+.ciudadano-campo .boton {
+  height: 2.5rem;
+  padding: 0 1.5rem;
+}
+
+.ciudadano-resultado {
+  margin-top: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.ciudadano-resultado:empty {
+  margin-top: 0;
+}
+
+.ciudadano-resultado ul {
+  padding-left: 1.25rem;
+}
+
+.ciudadano-error {
+  font-weight: 700;
+  color: var(--vinotinto-oscuro);
+}
+
+.ciudadano-resumen {
+  margin: 0.5rem 0;
+  overflow-x: auto;
+}
+
+.ciudadano-resumen table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ciudadano-resumen th,
+.ciudadano-resumen td,
+.ciudadano-resumen caption {
+  padding: 0.2rem 0.5rem;
+  border-bottom: 1px solid var(--colina);
+  text-align: left;
+}
+
+.ciudadano-resumen:focus-visible {
+  outline: 3px solid var(--vinotinto);
+}
+
+.ciudadano-mapa {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.ciudadano-marco {
+  flex: none;
+  height: 60svh;
+  min-height: 18rem;
+}
+
+@media (max-width: 480px) {
+  .ciudadano-marco {
+    height: 50svh;
+  }
+  .ciudadano h1 {
+    font-size: 1.25rem;
+  }
+}
+
 @keyframes entrar {
   from { opacity: 0; transform: translateX(3rem); }
   to   { opacity: 1; transform: translateX(0); }
