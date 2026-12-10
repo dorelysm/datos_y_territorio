@@ -232,6 +232,18 @@ def meta_reduccion(db: Session, settings: Settings, *, id_zona: str | None = Non
 POR_INMUEBLE = {"vivienda", "visita"}  # unidades que se multiplican por el número de inmuebles
 
 
+def _grupo_plan(medida_costo: str) -> str:
+    """Medida del plan a la que pertenece un costo unitario de referencia."""
+    n = medida_costo.lower()
+    if "reubic" in n:
+        return "Reubicar"
+    if "visita" in n:
+        return "Vigilar y controlar la ocupación"
+    if any(k in n for k in ("mejoramiento", "muro", "drenaje", "canaliz", "limpieza", "cortafuego", "mitigar")):
+        return "Mitigar"
+    return medida_costo
+
+
 def costeo(db: Session, settings: Settings, *, id_zona: str, medida: str) -> dict:
     zona = _zona_existe(db, id_zona)
     if zona is None:
@@ -240,6 +252,13 @@ def costeo(db: Session, settings: Settings, *, id_zona: str, medida: str) -> dic
     for x in db.scalars(select(Costo).order_by(Costo.id)).all():
         costos.setdefault(x.medida.lower(), x)  # una fila por medida
     c = costos.get(medida.strip().lower())
+    if c is None and _plan_no_vigente(db) is None:  # nombre de medida del plan (Reubicar, Mitigar, ...)
+        fila = db.execute(select(func.sum(PlanPrevencion.inmuebles), func.sum(PlanPrevencion.costo_estimado),
+                                 func.count(), func.max(PlanPrevencion.medida)).where(
+            PlanPrevencion.id_zona == id_zona, func.lower(PlanPrevencion.medida) == medida.strip().lower())).one()
+        if fila[2]:
+            return {"id_zona": id_zona, "medida": fila[3], "inmuebles": int(fila[0] or 0),
+                    "costo_total_cop": int(fila[1] or 0), "fuente": "plan de prevención"}
     if c is None:
         return {"error": "Medida desconocida.", "medidas_validas": sorted(x.medida for x in costos.values())}
     n = db.scalar(select(func.count()).select_from(Inmueble).where(Inmueble.id_zona == id_zona)) or 0
@@ -254,12 +273,17 @@ def costeo(db: Session, settings: Settings, *, id_zona: str, medida: str) -> dic
         salida["nota"] = (f"El costo se da por {c.unidad}: requiere la cantidad (metros/hectáreas) "
                           "para calcular el total.")
     if _plan_no_vigente(db) is None:
+        # El plan agrupa por medida (Reubicar, Mitigar, ...), no por el nombre del costo unitario.
+        grupo = _grupo_plan(c.medida)
         fila = db.execute(select(func.sum(PlanPrevencion.inmuebles), func.sum(PlanPrevencion.costo_estimado),
                                  func.count()).where(PlanPrevencion.id_zona == id_zona,
-                                                     func.lower(PlanPrevencion.medida) == c.medida.lower())).one()
+                                                     func.lower(PlanPrevencion.medida) == grupo.lower())).one()
         if fila[2]:
-            salida.update(inmuebles=int(fila[0] or 0), costo_total_cop=int(fila[1] or 0), fuente="plan de prevención")
+            salida.update(inmuebles=int(fila[0] or 0), costo_total_cop=int(fila[1] or 0),
+                          fuente=f"plan de prevención (grupo «{grupo}»)")
             salida.pop("nota", None)
+            if grupo == "Mitigar" and "mejoramiento" not in c.medida.lower():
+                salida["nota"] = "Es el costo del grupo Mitigar de la zona (obra colectiva y mejoramientos)."
     return salida
 
 
