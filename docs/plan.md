@@ -22,6 +22,8 @@ El puntaje se recalcula con los componentes del modelo, con los mismos pesos y u
 
 `prioridad = Σ puntaje × (1 + vulnerables / personas)` sobre sus inmuebles críticos y altos `+ 10 × eventos de la zona / máximo entre zonas`. Los vulnerables (menores de 5, adultos mayores, discapacidad) pesan hasta el doble. Orden de mayor a menor; las filas del plan van por zona y, dentro de ella, Reubicar, Mitigar, Vigilar, Comunicar. Cada fila es un grupo (zona × medida) con inmuebles, personas, vulnerables, críticos antes y después, y costo.
 
+El resumen (`/api/plan/resumen`, versión 2) agrega a cada zona `justificacion` (riesgo ponderado, eventos y su aporte, índice de prioridad, inmuebles por nivel, puntaje medio y máximo, si califica para obra y total de zonas) y `poblacion` (personas de la zona, en riesgo crítico o alto, vulnerables, menores de 5, adultos mayores y personas con discapacidad en ese riesgo, y personas protegidas). Son solo totales por zona; no incluyen datos de hogares. Si el resumen guardado es de una versión anterior, el arranque recalcula el plan.
+
 ## Meta de reducción e indicadores
 
 Por zona y en total: críticos antes y después, inmuebles que bajan de nivel, personas y personas vulnerables protegidas (en inmuebles que dejan de ser críticos o altos), y vulnerables en riesgo crítico o alto que quedan sin proteger.

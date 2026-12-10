@@ -8,6 +8,7 @@ import { SimularAlerta } from "../components/simularAlerta.jsx";
 import { MapaRiesgo } from "../components/mapaRiesgo.jsx";
 import { ListaPriorizada } from "../components/listaPriorizada.jsx";
 import { VistaPlan } from "../components/vistaPlan.jsx";
+import { VistaZonas } from "../components/vistaZonas.jsx";
 import { FichaInmueble } from "../components/fichaInmueble.jsx";
 import { GestionUsuarios } from "../components/gestionUsuarios.jsx";
 import { PuertaAviso } from "../components/avisoPrivacidad.jsx";
@@ -18,10 +19,11 @@ const ROLES = { administrador: "administrador", analista: "analista" };
 export function AdminLayout({ user, onLogout, onUserChange }) {
   const esAdmin = user.rol === "administrador";
   const vistas = esAdmin
-    ? [{ id: "mapa", nombre: "Mapa" }, { id: "prioridad", nombre: "Prioridad" }, { id: "plan", nombre: "Plan" },
+    ? [{ id: "mapa", nombre: "Mapa" }, { id: "prioridad", nombre: "Prioridad" }, { id: "zonas", nombre: "Zonas" }, { id: "plan", nombre: "Plan" },
       { id: "usuarios", nombre: "Usuarios" }, { id: "alertas", nombre: "Alertas" }]
-    : [{ id: "mapa", nombre: "Mapa" }, { id: "prioridad", nombre: "Prioridad" }, { id: "plan", nombre: "Plan" }];
+    : [{ id: "mapa", nombre: "Mapa" }, { id: "prioridad", nombre: "Prioridad" }, { id: "zonas", nombre: "Zonas" }, { id: "plan", nombre: "Plan" }];
   const [vista, setVista] = useState("mapa");
+  const [zonaInicial, setZonaInicial] = useState("");
   const [ficha, setFicha] = useState(null); // id del inmueble cuya ficha está abierta
   const disparador = useRef(null); // elemento que abrió la ficha, para devolverle el foco al cerrarla
   const actual = vistas.some((v) => v.id === vista) ? vista : "mapa";
@@ -39,6 +41,12 @@ export function AdminLayout({ user, onLogout, onUserChange }) {
     if (estabaAbierto.current && !cajon && movil) boton.current?.focus();
     estabaAbierto.current = cajon;
   }, [cajon, movil]);
+
+  const verInmueblesDeZona = useCallback((idZona) => {
+    setZonaInicial(idZona);
+    setFicha(null);
+    setVista("prioridad");
+  }, []);
 
   const abrirFicha = useCallback((id, elemento) => {
     disparador.current = elemento ?? document.activeElement;
@@ -105,7 +113,8 @@ export function AdminLayout({ user, onLogout, onUserChange }) {
       ) : (
         <section className="panel-vista" aria-label={vistas.find((v) => v.id === actual)?.nombre}>
           <PuertaAviso user={user} onAceptado={onUserChange}>
-            {actual === "prioridad" && <ListaPriorizada onFicha={abrirFicha} />}
+            {actual === "prioridad" && <ListaPriorizada onFicha={abrirFicha} zonaInicial={zonaInicial} />}
+            {actual === "zonas" && <VistaZonas onVerInmuebles={verInmueblesDeZona} />}
             {actual === "plan" && <VistaPlan />}
             {actual === "usuarios" && <GestionUsuarios />}
             {actual === "alertas" && <SimularAlerta />}

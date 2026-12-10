@@ -34,9 +34,9 @@ function Selector({ id, etiqueta, valor, opciones, onChange, formato = (v) => v 
   );
 }
 
-export function ListaPriorizada({ onFicha }) {
+export function ListaPriorizada({ onFicha, zonaInicial = "" }) {
   const [opciones, setOpciones] = useState({ localidades: [], barrios: [], zonas: [], tipos_amenaza: [], niveles_riesgo: [] });
-  const [filtros, setFiltros] = useState(VACIO);
+  const [filtros, setFiltros] = useState({ ...VACIO, id_zona: zonaInicial });
   const [busqueda, setBusqueda] = useState("");
   const [q, setQ] = useState("");
   const [pagina, setPagina] = useState(0);
@@ -52,6 +52,13 @@ export function ListaPriorizada({ onFicha }) {
     obtenerFiltrosInmuebles(control.signal).then(setOpciones).catch(() => {});
     return () => control.abort();
   }, []);
+
+  // Una zona elegida desde otra vista (re)inicia el filtro de zona.
+  useEffect(() => {
+    if (!zonaInicial) return;
+    setFiltros((previos) => (previos.id_zona === zonaInicial ? previos : { ...previos, id_zona: zonaInicial }));
+    setPagina(0);
+  }, [zonaInicial]);
 
   // El texto libre se aplica 300 ms después de dejar de escribir.
   useEffect(() => {

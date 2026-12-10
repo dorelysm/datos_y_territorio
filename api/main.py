@@ -63,7 +63,9 @@ def _montar_frontend(app: FastAPI, settings: Settings) -> None:
         if ruta.startswith("api/") or ruta == "api":
             return JSONResponse({"detail": "Not Found"}, status_code=404)
         # Rutas desconocidas devuelven la página con 404 y la SPA muestra su pantalla de error.
-        return FileResponse(indice, status_code=200 if ruta in ("", "index.html") else 404)
+        # no-cache: tras un despliegue el navegador revalida y carga el bundle nuevo (los assets llevan hash).
+        return FileResponse(indice, status_code=200 if ruta in ("", "index.html") else 404,
+                            headers={"Cache-Control": "no-cache"})
 
     app.add_api_route("/{ruta:path}", interfaz, methods=["GET", "HEAD"], include_in_schema=False)
 
@@ -82,6 +84,7 @@ def _falta_recalcular(fabrica) -> bool:
 
     from api import modelos as m
     from api.carga import CLAVE_DESACTUALIZADO, CLAVE_PLAN_DESACTUALIZADO
+    from pipeline.plan import CLAVE_PLAN_META, VERSION_RESUMEN
     with fabrica() as db:
         if not db.scalar(select(func.count()).select_from(m.Inmueble)):
             return False
@@ -89,6 +92,9 @@ def _falta_recalcular(fabrica) -> bool:
         sin_plan = not db.scalar(select(func.count()).select_from(m.PlanPrevencion))
         claves = {CLAVE_DESACTUALIZADO, CLAVE_PLAN_DESACTUALIZADO, "plan_inmuebles"}
         presentes = set(db.scalars(select(m.Parametro.clave).where(m.Parametro.clave.in_(claves))))
+        meta = db.get(m.Parametro, CLAVE_PLAN_META)
+        if meta is not None and isinstance(meta.valor, dict) and meta.valor.get("version", 1) < VERSION_RESUMEN:
+            return True  # resumen guardado con un formato anterior
         marcado = bool(presentes & {CLAVE_DESACTUALIZADO, CLAVE_PLAN_DESACTUALIZADO})
         return sin_resultados or sin_plan or marcado or "plan_inmuebles" not in presentes
 
