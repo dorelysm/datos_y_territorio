@@ -8,17 +8,21 @@ from __future__ import annotations
 import json
 import logging
 import re
+from datetime import timedelta
 from pathlib import Path
 
 import httpx
 import pytest
+from cryptography.fernet import Fernet
 from pydantic import SecretStr
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 
 from api.asistente import herramientas
 from api.asistente.cliente import MSG_NO_DISPONIBLE
+from api.config import ConfigError, Settings
 from api.modelos import (
-    Bitacora, Costo, Hogar, Inmueble, PlanPrevencion, PoblacionInmueble, ResultadoRiesgo,
+    Bitacora, Costo, EstacionZona, Hogar, Inmueble, LluviaHoraria, Parametro, PlanPrevencion, PoblacionInmueble,
+    ResultadoRiesgo, ahora,
 )
 from api.seguridad import crear_fernet, descifrar
 
@@ -64,8 +68,9 @@ class FalsoQvac:
             raise self.excepcion
         if self.estado != 200:
             return httpx.Response(self.estado, text="detalle interno del proveedor")
-        msg = self.guion(self.cuerpos[-1], len(self.cuerpos))
-        return httpx.Response(200, json={"choices": [{"message": msg}]})
+        msg = dict(self.guion(self.cuerpos[-1], len(self.cuerpos)))
+        razon = msg.pop("_finish_reason", "stop")
+        return httpx.Response(200, json={"choices": [{"message": msg, "finish_reason": razon}]})
 
 
 @pytest.fixture
@@ -207,7 +212,7 @@ def test_argumentos_no_json(entrar, configurar):
 
 def test_mas_de_cuatro_rondas(entrar, configurar):
     def guion(cuerpo, n):
-        if cuerpo["tools"]:
+        if cuerpo.get("tools"):
             return msg_herramientas(llamar("alertas_lluvia", {}, id_=f"c{n}"))
         return msg_final("Cierre sin herramientas.")
     falso = configurar(FalsoQvac(guion))
@@ -216,13 +221,13 @@ def test_mas_de_cuatro_rondas(entrar, configurar):
     assert r.status_code == 200
     assert r.json()["respuesta"] == "Cierre sin herramientas."
     assert len(falso.cuerpos) == 5  # 4 rondas con herramientas + 1 llamada final sin ellas
-    assert falso.cuerpos[-1]["tools"] == []
+    assert "tools" not in falso.cuerpos[-1] and "tool_choice" not in falso.cuerpos[-1]
     assert len(r.json()["herramientas"]) == 4
 
 
 def test_llamadas_totales_acotadas(entrar, configurar):
     def guion(cuerpo, n):
-        if cuerpo["tools"]:
+        if cuerpo.get("tools"):
             return msg_herramientas(*[llamar("alertas_lluvia", {}, id_=f"c{n}{i}") for i in range(4)])
         return msg_final("fin")
     falso = configurar(FalsoQvac(guion))
@@ -231,7 +236,7 @@ def test_llamadas_totales_acotadas(entrar, configurar):
     # ronda 1: 4 consultas; ronda 2: solo las 2 que quedan del presupuesto de 6; luego una llamada final sin herramientas
     assert len(d["herramientas"]) == 6
     assert len(falso.cuerpos) == 3
-    assert falso.cuerpos[-1]["tools"] == []
+    assert "tools" not in falso.cuerpos[-1] and "tool_choice" not in falso.cuerpos[-1]
     assert d["respuesta"] == "fin"
     assert not any("máximo de consultas" in json.dumps(h["resultado"]) for h in d["herramientas"])
 
@@ -543,3 +548,131 @@ def test_la_clave_no_aparece_en_logs(entrar, configurar, caplog):
         assert preguntar(c, csrf, pregunta).status_code == 503
     assert CLAVE_FALSA not in caplog.text
     assert "PREGUNTA-PARA-LOGS" not in caplog.text
+
+
+# ---- 7. Fase 2: QVAC real (cuerpo de la petición, contenido, costeo, lluvia, límite, https) ----------
+
+def test_sin_herramientas_se_omiten_tools_y_tool_choice(entrar, configurar):
+    falso = configurar(FalsoQvac(lambda b, n: msg_herramientas(llamar("resumen_zona", {"id_zona": "ZD-01"}))
+                                 if "tools" in b else msg_final()))
+    c, csrf = entrar("analista")
+    assert preguntar(c, csrf).status_code == 200
+    assert "tools" in falso.cuerpos[0] and falso.cuerpos[0]["tool_choice"] == "auto"
+    ultimo = falso.cuerpos[-1]
+    assert "tools" not in ultimo and "tool_choice" not in ultimo
+
+
+@pytest.mark.parametrize("contenido,esperado", [
+    ([{"type": "text", "text": "Hola "}, {"type": "text", "text": "mundo"}, {"type": "image", "url": "x"}], "Hola mundo"),
+    (None, "No pude completar la consulta"),
+    ([], "No pude completar la consulta"),
+])
+def test_content_lista_o_nulo(entrar, configurar, contenido, esperado):
+    configurar(FalsoQvac(lambda b, n: {"role": "assistant", "content": contenido}))
+    c, csrf = entrar("analista")
+    r = preguntar(c, csrf)
+    assert r.status_code == 200 and esperado in r.json()["respuesta"]
+
+
+def test_finish_reason_length_avisa_del_corte(entrar, configurar):
+    configurar(FalsoQvac(lambda b, n: {**msg_final("Texto a medias"), "_finish_reason": "length"}))
+    c, csrf = entrar("analista")
+    texto = preguntar(c, csrf).json()["respuesta"]
+    assert texto.startswith("Texto a medias") and "se cortó" in texto
+    configurar(FalsoQvac(lambda b, n: msg_final("Texto completo")))
+    assert preguntar(c, csrf).json()["respuesta"] == "Texto completo"
+
+
+def test_costeo_segun_unidad(fabrica, settings, muestra):
+    with fabrica() as db:
+        if db.scalar(select(PlanPrevencion.orden).limit(1)):
+            pytest.skip("hay plan real: costeo usaría el plan.")
+        costos = {c.unidad: c for c in db.scalars(select(Costo).order_by(Costo.id)).all()}
+        zona = muestra["zona"]
+        n = db.scalar(select(func.count()).select_from(Inmueble).where(Inmueble.id_zona == zona))
+        viv = costos["vivienda"]
+        r = herramientas.ejecutar("costeo", {"id_zona": zona, "medida": viv.medida.upper()}, db, settings)
+        assert r["costo_total_cop"] == viv.costo_unitario_cop * n and r["inmuebles"] == n
+        for unidad in ("metro lineal", "metro lineal/año", "hectárea"):
+            r = herramientas.ejecutar("costeo", {"id_zona": zona, "medida": costos[unidad].medida}, db, settings)
+            assert r["costo_total_cop"] is None and "requiere la cantidad" in r["nota"], unidad
+            assert r["costo_unitario_cop"] == costos[unidad].costo_unitario_cop
+        r = herramientas.ejecutar("costeo", {"id_zona": zona, "medida": "nada"}, db, settings)
+        assert len(r["medidas_validas"]) == len(set(r["medidas_validas"]))
+
+
+@pytest.fixture
+def lluvia_sintetica(fabrica, muestra):
+    """Dos estaciones ficticias en una zona real, con lluvia el 2099-01-01; restaura `umbrales_lluvia` al terminar."""
+    zona = muestra["zona"]
+    with fabrica() as db:
+        previo = db.get(Parametro, "umbrales_lluvia")
+        original = None if previo is None else dict(previo.valor or {})
+        db.add_all([EstacionZona(id_estacion="TST-A", id_zona=zona, nombre="a"),
+                    EstacionZona(id_estacion="TST-B", id_zona=zona, nombre="b")])
+        from datetime import datetime as dt
+        for est, valores in (("TST-A", (20, 5, 20)), ("TST-B", (20, 30, 1))):
+            for h, v in enumerate(valores):
+                db.add(LluviaHoraria(id_estacion=est, fecha_hora=dt(2099, 1, 1, h), lluvia_mm=v))
+        db.commit()
+
+    def fijar(umbral):
+        with fabrica() as db:
+            p = db.get(Parametro, "umbrales_lluvia")
+            if p is None:
+                db.add(Parametro(clave="umbrales_lluvia", valor={zona: umbral}))
+            else:
+                p.valor = {**(p.valor or {}), zona: umbral}
+            db.commit()
+    yield fijar
+    with fabrica() as db:
+        db.execute(delete(LluviaHoraria).where(LluviaHoraria.id_estacion.in_(["TST-A", "TST-B"])))
+        db.execute(delete(EstacionZona).where(EstacionZona.id_estacion.in_(["TST-A", "TST-B"])))
+        p = db.get(Parametro, "umbrales_lluvia")
+        if p is not None:
+            if original is None:
+                db.delete(p)
+            else:
+                p.valor = original
+        db.commit()
+
+
+def test_alertas_usan_parametros_y_cuentan_horas_de_zona(fabrica, settings, muestra, lluvia_sintetica):
+    zona = muestra["zona"]
+    lluvia_sintetica(10.0)  # el parámetro manda sobre zonas.umbral_lluvia_mm_h
+    with fabrica() as db:
+        r = herramientas.ejecutar("alertas_lluvia", {"fecha": "2099-01-01"}, db, settings)
+    a = next(x for x in r["zonas_en_alerta"] if x["id_zona"] == zona)
+    assert a["umbral_mm_h"] == 10.0 and a["max_mm_h"] == 30.0
+    assert a["horas_sobre_umbral"] == 3  # horas de zona (máximo entre estaciones): 20, 30, 20; no 4 horas-estación
+    lluvia_sintetica(100.0)
+    with fabrica() as db:
+        r = herramientas.ejecutar("alertas_lluvia", {"fecha": "2099-01-01"}, db, settings)
+    assert zona not in {x["id_zona"] for x in r["zonas_en_alerta"]}
+
+
+def test_retry_after_es_el_tiempo_hasta_que_sale_la_entrada_mas_antigua(entrar, configurar, fabrica):
+    configurar(FalsoQvac(lambda b, n: msg_final()), ATLAS_LIMIT_PER_MINUTE=1)
+    c, csrf = entrar("analista")
+    assert preguntar(c, csrf).status_code == 200
+    r = preguntar(c, csrf)
+    assert r.status_code == 429 and 55 <= int(r.headers["Retry-After"]) <= 60
+    with fabrica() as db:  # la entrada tiene ya 50 s: faltan unos 10 s
+        for b in db.scalars(select(Bitacora).where(Bitacora.accion == "asistente.pregunta")).all():
+            b.fecha = ahora() - timedelta(seconds=50)
+        db.commit()
+    r = preguntar(c, csrf)
+    assert r.status_code == 429 and 8 <= int(r.headers["Retry-After"]) <= 11
+
+
+def _prod(**extra):
+    return Settings(ENTORNO="prod", SECRET_KEY="k" * 40, DATA_ENCRYPTION_KEY=Fernet.generate_key().decode(),
+                    ADMIN_PASSWORD="Clave-larga-de-prueba-1", DATABASE_URL="postgresql+psycopg://u:p@db.interno:5432/x",
+                    **extra)
+
+
+def test_prod_exige_https_para_qvac():
+    with pytest.raises(ConfigError, match="QVAC_BASE_URL"):
+        _prod(QVAC_BASE_URL="http://64.226.114.64/v1")
+    _prod(QVAC_BASE_URL="https://64.226.114.64/v1")  # no lanza
+    _prod()  # sin QVAC también arranca

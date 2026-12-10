@@ -77,7 +77,7 @@ SPEC_META = {**_BASE, "id_zona": None, "criticos_antes": None, "criticos_despues
              "por_zona": {"id_zona": None, "criticos_antes": None, "criticos_despues": None, "reduccion_pct": None}}
 
 SPEC_COSTEO = {**_BASE, "id_zona": None, "medida": None, "unidad": None, "costo_unitario_cop": None,
-               "inmuebles": None, "costo_total_cop": None, "fuente": None, "costo_total_si_todas_cop": None}
+               "inmuebles": None, "costo_total_cop": None, "fuente": None, "nota": None}
 
 SPEC_ALERTAS = {**_BASE, "fecha": None, "zonas_en_alerta": {
     "id_zona": None, "nombre_zona": None, "umbral_mm_h": None, "max_mm_h": None, "horas_sobre_umbral": None},
@@ -229,26 +229,56 @@ def meta_reduccion(db: Session, settings: Settings, *, id_zona: str | None = Non
                          for z, a, d in filas]}
 
 
+POR_INMUEBLE = {"vivienda", "visita"}  # unidades que se multiplican por el número de inmuebles
+
+
 def costeo(db: Session, settings: Settings, *, id_zona: str, medida: str) -> dict:
     zona = _zona_existe(db, id_zona)
     if zona is None:
         return {"error": "No existe esa zona."}
-    costos = db.scalars(select(Costo).order_by(Costo.id)).all()
-    validas = sorted({c.medida for c in costos})
-    c = next((c for c in costos if c.medida.lower() == medida.strip().lower()), None)
+    costos: dict[str, Costo] = {}
+    for x in db.scalars(select(Costo).order_by(Costo.id)).all():
+        costos.setdefault(x.medida.lower(), x)  # una fila por medida
+    c = costos.get(medida.strip().lower())
     if c is None:
-        return {"error": "Medida desconocida.", "medidas_validas": validas}
+        return {"error": "Medida desconocida.", "medidas_validas": sorted(x.medida for x in costos.values())}
     n = db.scalar(select(func.count()).select_from(Inmueble).where(Inmueble.id_zona == id_zona)) or 0
+    por_inmueble = (c.unidad or "").strip().lower() in POR_INMUEBLE
     salida = {"id_zona": id_zona, "medida": c.medida, "unidad": c.unidad, "costo_unitario_cop": c.costo_unitario_cop,
-              "inmuebles": n, "costo_total_cop": (c.costo_unitario_cop or 0) * n,
-              "fuente": "costos unitarios por inmueble de la zona",
-              "costo_total_si_todas_cop": sum((x.costo_unitario_cop or 0) for x in costos) * n}
+              "inmuebles": n, "fuente": "costos de referencia"}
+    if por_inmueble:
+        salida["costo_total_cop"] = (c.costo_unitario_cop or 0) * n
+        salida["fuente"] = "costo unitario por " + c.unidad + " x inmuebles de la zona"
+    else:
+        salida["costo_total_cop"] = None
+        salida["nota"] = (f"El costo se da por {c.unidad}: requiere la cantidad (metros/hectáreas) "
+                          "para calcular el total.")
     if _plan_no_vigente(db) is None:
         fila = db.execute(select(func.sum(PlanPrevencion.inmuebles), func.sum(PlanPrevencion.costo_estimado),
                                  func.count()).where(PlanPrevencion.id_zona == id_zona,
                                                      func.lower(PlanPrevencion.medida) == c.medida.lower())).one()
         if fila[2]:
             salida.update(inmuebles=int(fila[0] or 0), costo_total_cop=int(fila[1] or 0), fuente="plan de prevención")
+            salida.pop("nota", None)
+    return salida
+
+
+def _umbrales(db: Session) -> dict[str, tuple[str | None, float]]:
+    """Umbral de lluvia por zona: primero el parámetro `umbrales_lluvia` (editable por el administrador) y,
+    si una zona no está allí, el de la tabla zonas."""
+    nombres: dict[str, str | None] = {}
+    de_zonas: dict[str, float] = {}
+    for z in db.scalars(select(Zona).order_by(Zona.id)).all():
+        nombres.setdefault(z.id_zona, z.nombre_zona)
+        if z.umbral_lluvia_mm_h is not None:
+            de_zonas[z.id_zona] = min(z.umbral_lluvia_mm_h, de_zonas.get(z.id_zona, z.umbral_lluvia_mm_h))
+    p = db.get(Parametro, "umbrales_lluvia")
+    parametro = p.valor if p is not None and isinstance(p.valor, dict) else {}
+    salida = {}
+    for id_zona in nombres:
+        valor = parametro.get(id_zona, de_zonas.get(id_zona))
+        if isinstance(valor, (int, float)) and not isinstance(valor, bool) and valor > 0:
+            salida[id_zona] = (nombres[id_zona], float(valor))
     return salida
 
 
@@ -264,15 +294,14 @@ def alertas_lluvia(db: Session, settings: Settings, *, fecha: str | None = None)
             return {"disponible": False, "motivo": "No hay datos de lluvia cargados."}
         dia = ultimo.date()
     ini, fin = datetime.combine(dia, datetime.min.time()), datetime.combine(dia, datetime.max.time())
-    umbrales: dict[str, tuple[str | None, float]] = {}
-    for z in db.scalars(select(Zona).where(Zona.umbral_lluvia_mm_h.is_not(None)).order_by(Zona.id)).all():
-        previo = umbrales.get(z.id_zona)
-        umbrales[z.id_zona] = (z.nombre_zona, min(z.umbral_lluvia_mm_h, previo[1]) if previo else z.umbral_lluvia_mm_h)
-    lluvias: dict[str, list[float]] = {}
-    q = (select(EstacionZona.id_zona, LluviaHoraria.lluvia_mm)
+    umbrales = _umbrales(db)
+    # Máximo entre estaciones por zona y hora: así se cuentan horas de la zona, no horas-estación.
+    q = (select(EstacionZona.id_zona, LluviaHoraria.fecha_hora, func.max(LluviaHoraria.lluvia_mm))
          .join(LluviaHoraria, LluviaHoraria.id_estacion == EstacionZona.id_estacion)
-         .where(LluviaHoraria.fecha_hora >= ini, LluviaHoraria.fecha_hora <= fin, LluviaHoraria.lluvia_mm.is_not(None)))
-    for id_zona, mm in db.execute(q).all():
+         .where(LluviaHoraria.fecha_hora >= ini, LluviaHoraria.fecha_hora <= fin, LluviaHoraria.lluvia_mm.is_not(None))
+         .group_by(EstacionZona.id_zona, LluviaHoraria.fecha_hora))
+    lluvias: dict[str, list[float]] = {}
+    for id_zona, _hora, mm in db.execute(q).all():
         lluvias.setdefault(id_zona, []).append(float(mm))
     alertas = []
     for id_zona, (nombre, umbral) in umbrales.items():

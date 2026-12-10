@@ -47,8 +47,10 @@ class ClienteQvac:
 
     def completar(self, mensajes: list[dict], herramientas: list[dict], restante: float | None = None) -> dict:
         """Una ronda de chat/completions. Devuelve el `message` del asistente (con `tool_calls` o `content`)."""
-        cuerpo = {"model": self.modelo, "messages": mensajes, "tools": herramientas, "tool_choice": "auto",
-                  "temperature": 0.1}
+        cuerpo: dict[str, Any] = {"model": self.modelo, "messages": mensajes, "temperature": 0.1}
+        if herramientas:  # los servidores estrictos rechazan `tools: []`: sin herramientas se omiten ambas claves
+            cuerpo["tools"] = herramientas
+            cuerpo["tool_choice"] = "auto"
         cabeceras = {"Authorization": f"Bearer {self._clave}", "Content-Type": "application/json"}
         inicio = time.monotonic()
         lectura = self._lectura if restante is None else min(self._lectura, restante)
@@ -80,4 +82,5 @@ class ClienteQvac:
             raise ServicioNoDisponible(MSG_NO_DISPONIBLE) from None
         if not isinstance(mensaje, dict):
             raise ServicioNoDisponible(MSG_NO_DISPONIBLE)
+        mensaje["_finish_reason"] = (respuesta.json()["choices"][0].get("finish_reason") or "")
         return mensaje

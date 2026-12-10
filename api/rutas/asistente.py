@@ -1,6 +1,7 @@
 """Atlas, el asistente del analista (F6): preguntas en lenguaje natural resueltas con herramientas sobre la API."""
 from __future__ import annotations
 
+import math
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -44,7 +45,9 @@ def _limitar(db: Session, usuario: Usuario, settings: Settings) -> None:
                           (timedelta(hours=1), settings.ATLAS_LIMIT_PER_HOUR)):
         donde = (Bitacora.accion == ACCION, Bitacora.usuario_id == usuario.id, Bitacora.fecha > ahora() - ventana)
         if (db.scalar(select(func.count()).select_from(Bitacora).where(*donde)) or 0) >= tope:
-            espera = int(ventana.total_seconds())
+            # Segundos hasta que la entrada contada más antigua salga de la ventana.
+            primera = db.scalar(select(func.min(Bitacora.fecha)).where(*donde))
+            espera = max(1, math.ceil((primera + ventana - ahora()).total_seconds())) if primera else int(ventana.total_seconds())
             raise HTTPException(status_code=429, headers={"Retry-After": str(espera)},
                                 detail="Hiciste demasiadas preguntas a Atlas. Espera un momento e inténtalo de nuevo.")
 
