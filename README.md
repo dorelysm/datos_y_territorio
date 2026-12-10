@@ -3,6 +3,9 @@
 SPA en React (Vite). La sirve la propia API (FastAPI), junto con los endpoints `/api/*`:
 `npm run build` genera `dist/` y la API entrega ese `dist/` (si no existe, usa la raíz del repositorio).
 
+- Producción: https://web-production-1faa9964.up.railway.app
+- Arquitectura: [docs/arquitectura.md](docs/arquitectura.md)
+
 ## Cómo correrlo
 
 Pensado para Windows con PowerShell. Todos los comandos se ejecutan en la raíz del repositorio.
@@ -102,6 +105,48 @@ Despliegue en Railway: [docs/despliegue_railway.md](docs/despliegue_railway.md).
 
 Más detalle: [api/README.md](api/README.md) y [campo/nucleo/README.md](campo/nucleo/README.md).
 
+## App de campo (Pear)
+
+App de escritorio para registrar visitas sin conexión, con sincronización P2P. Tiene tres partes en `campo/`: `nucleo` (lógica compartida), `central` (nodo central) y `app` (la app del técnico).
+
+### Requisitos
+
+- WSL con Ubuntu y Node 22 instalado con nvm (`source ~/.nvm/nvm.sh`). Ejecuta `npm` con el Node de Ubuntu.
+- Pear: `npm i -g pear`.
+
+### Nodo central (`campo/central`)
+
+Recibe las visitas de los técnicos y las envía a la API. Detalle completo en [campo/central/README.md](campo/central/README.md).
+
+```bash
+cd campo/central
+npm install
+export CAMPO_URL_API=http://127.0.0.1:8000      # https en producción
+export CAMPO_INGEST_TOKEN=<mismo valor que en la API>
+node index.js iniciar                           # una sola vez: crea la bóveda y el grupo
+node index.js invitar --tecnico <usuario>       # imprime la invitación de un solo uso
+node index.js servir                            # proceso de larga duración
+node index.js estado                            # conteos de la ingesta
+```
+
+Variables opcionales: `CAMPO_DIR`, `CAMPO_FRASE`, `CAMPO_REFRESCO_MIN` (ver su README).
+
+Lado API: define `CAMPO_INGEST_TOKEN` (32 caracteres o más) en el servicio web. Vacío, la ingesta queda apagada (503). Ver [api/README.md](api/README.md) y [docs/despliegue_railway.md](docs/despliegue_railway.md).
+
+### App del técnico (`campo/app`)
+
+Desarrollo, en WSL:
+
+```bash
+cd campo/app
+npm install --ignore-scripts=true
+npm run install:electron
+npm start          # sin actualizaciones
+npm test
+```
+
+Instalación por el técnico: la app se empaqueta con `npm run make` y se actualiza por el enlace `pear://` del campo `upgrade` de `campo/app/package.json`. La publicación (`pear stage`, `pear seed`) la hace una persona. Para el procedimiento de instalación y publicación, ver [campo/app/README.md](campo/app/README.md).
+
 ## Estructura
 
 ```
@@ -117,6 +162,11 @@ public/assets/images/   Imágenes (se copian tal cual a dist/assets/images)
 dist/                   Salida de `npm run build` (no se versiona)
 Dockerfile, railway.json   Despliegue en Railway (docs/despliegue_railway.md)
 docs/diseno/            Logo y referencia de diseño
+api/                    API FastAPI (api/README.md)
+pipeline/               Limpieza de datos
+campo/nucleo/           Lógica P2P compartida (registro de visitas, bóveda)
+campo/central/          Nodo central: emparejamiento, ingesta a la API
+campo/app/              App de campo (Electron + pear-runtime)
 ```
 
 ## Sesión
