@@ -19,15 +19,25 @@ const NOMBRE_TIPO = { inundacion: "Inundación", deslizamiento: "Deslizamiento",
 const nombreTipo = (tipo) => NOMBRE_TIPO[tipo] ?? tipo ?? "Sin dato";
 const nombreNivel = (nivel) => (nivel ? nivel.charAt(0).toUpperCase() + nivel.slice(1) : "Sin dato");
 
-// Solo se ofrece la simulación si la dirección o el barrio consultado registra incendio forestal.
-const tieneRiesgoIncendio = (r) =>
-  r.tipo_amenaza === "incendio_forestal" || r.resumen_barrio?.some((f) => f.tipo_amenaza === "incendio_forestal");
+// Cada simulación se ofrece solo si la dirección o el barrio consultado registra esa amenaza.
+const ORDEN_NIVEL = ["baja", "media", "alta", "critica", "crítica"];
+const tieneRiesgo = (r, tipo) =>
+  r.tipo_amenaza === tipo || Boolean(r.resumen_barrio?.some((f) => f.tipo_amenaza === tipo));
+// Nivel más alto de esa amenaza en el resultado (dirección o resumen del barrio).
+function nivelDe(r, tipo) {
+  const niveles = [
+    ...(r.tipo_amenaza === tipo ? [r.nivel_amenaza] : []),
+    ...(r.resumen_barrio ?? []).filter((f) => f.tipo_amenaza === tipo).map((f) => f.nivel_amenaza),
+  ].filter(Boolean);
+  return niveles.sort((a, b) => ORDEN_NIVEL.indexOf(b) - ORDEN_NIVEL.indexOf(a))[0];
+}
 
 function Recomendaciones({ lista }) {
   if (!lista?.length) return null;
   return (
     <>
-      <h3>Recomendaciones</h3>
+      {/* Destino del botón final de las simulaciones. */}
+      <h3 id="ciudadano-recomendaciones" tabIndex={-1}>Recomendaciones</h3>
       <ul>
         {lista.map((r, n) => <li key={n}>{r}</li>)}
       </ul>
@@ -211,6 +221,17 @@ export function CiudadanoLayout({ user, onLogout, onUserChange }) {
   const [simulando, setSimulando] = useState(false);
   const [inundando, setInundando] = useState(false);
 
+  // Cierra la simulación y lleva a las recomendaciones completas del resultado.
+  function verRecomendaciones(cerrar) {
+    cerrar(false);
+    // Tras cerrar, la ventana devuelve el foco en el siguiente cuadro; se espera a que termine.
+    setTimeout(() => {
+      const destino = document.getElementById("ciudadano-recomendaciones");
+      destino?.scrollIntoView({ behavior: "smooth", block: "start" });
+      destino?.focus({ preventScroll: true });
+    }, 50);
+  }
+
   async function enviar(event) {
     event.preventDefault();
     const direccion = String(new FormData(event.target).get("direccion") ?? "").trim();
@@ -269,27 +290,40 @@ export function CiudadanoLayout({ user, onLogout, onUserChange }) {
           {error && <p className="ciudadano-error">{error}</p>}
           {resultado && <Resultado r={resultado} />}
         </div>
-        {resultado && tieneRiesgoIncendio(resultado) && (
-          <p>
-            <button type="button" className="boton" onClick={() => setSimulando(true)}>
-              Simulación de incendio
-            </button>
+        {resultado && (tieneRiesgo(resultado, "incendio_forestal") || tieneRiesgo(resultado, "inundacion")) && (
+          <p className="ciudadano-simulaciones">
+            {tieneRiesgo(resultado, "incendio_forestal") && (
+              <button type="button" className="boton" onClick={() => setSimulando(true)}>
+                Simulación de incendio
+              </button>
+            )}
+            {tieneRiesgo(resultado, "inundacion") && (
+              <button type="button" className="boton" onClick={() => setInundando(true)}>
+                Simulación de inundación
+              </button>
+            )}
           </p>
         )}
         {simulando && (
           <Suspense fallback={<p role="status">Cargando simulación…</p>}>
-            <FireRiskSimulation isSimulationActive barrio={resultado?.barrio} onClose={() => setSimulando(false)} />
+            <FireRiskSimulation
+              isSimulationActive
+              barrio={resultado?.barrio}
+              recomendaciones={resultado?.recomendaciones}
+              onClose={() => setSimulando(false)}
+              onVerPlan={() => verRecomendaciones(setSimulando)}
+            />
           </Suspense>
         )}
-        {/* Tiene su propio selector de barrio: no depende de la consulta. */}
-        <p style={{ marginTop: "0.75rem" }}>
-          <button type="button" className="boton" onClick={() => setInundando(true)}>
-            Simulación de inundación
-          </button>
-        </p>
         {inundando && (
           <Suspense fallback={<p role="status">Cargando simulación…</p>}>
-            <FloodSimulation onClose={() => setInundando(false)} />
+            <FloodSimulation
+              barrio={resultado?.barrio}
+              nivel={resultado && nivelDe(resultado, "inundacion")}
+              recomendaciones={resultado?.recomendaciones}
+              onClose={() => setInundando(false)}
+              onVerPlan={() => verRecomendaciones(setInundando)}
+            />
           </Suspense>
         )}
       </section>

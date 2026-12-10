@@ -8,8 +8,7 @@ import {
 import "../alerta.css";
 import "./inundacion.css";
 import {
-  AGUA_NIVELES, AGUA_SEGUNDOS, barrios, COLORES as C, DURACION_TOTAL, INICIOS, LINEA_DE_TIEMPO,
-  type BarrioId, type Respuesta,
+  AGUA_NIVELES, AGUA_SEGUNDOS, COLORES as C, DURACION_TOTAL, INICIOS, LINEA_DE_TIEMPO, type Respuesta,
 } from "./datos.ts";
 import { useSonidos } from "./useSonidos.ts";
 import { Agua, Lluvia } from "./Agua.tsx";
@@ -22,10 +21,13 @@ interface Props {
   planContent?: ReactNode;
   children?: ReactNode;
   onClose?: () => void;
+  /** Barrio consultado; la consulta por dirección no lo trae (privacidad). */
+  barrio?: string;
+  /** Nivel de amenaza de inundación del resultado (baja, media, alta). */
+  nivel?: string;
 }
 
-export function SecuenciaInundacionBarrios({ planContent, children, onClose }: Props) {
-  const [barrioId, setBarrioId] = useState<BarrioId>("la-playa");
+export function SecuenciaInundacionBarrios({ planContent, children, onClose, barrio, nivel }: Props) {
   const [iniciada, setIniciada] = useState(false);
   const [pausada, setPausada] = useState(false);
   const [silencio, setSilencio] = useState(false);
@@ -36,7 +38,10 @@ export function SecuenciaInundacionBarrios({ planContent, children, onClose }: P
   const sonidos = useSonidos(silencio);
   const tiempo = useMotionValue(0);
 
-  const barrio = barrios[barrioId];
+  const nombreBarrio = barrio || "Tu zona";
+  const nota = nivel
+    ? `Nivel de amenaza de inundación: ${nivel.charAt(0).toUpperCase()}${nivel.slice(1)}.`
+    : "Consulta tu zona para conocer su nivel de amenaza.";
   const escena = LINEA_DE_TIEMPO[indice];
   const numero = indice + 1;
   const andando = iniciada && !pausada && !terminada;
@@ -144,7 +149,7 @@ export function SecuenciaInundacionBarrios({ planContent, children, onClose }: P
           transition={{ duration: 1.2 }}
         >
           <motion.div className="h-full" style={{ x: paneoX, scale: paneoEscala }}>
-            <Escena1 barrio={barrio.nombre} nota={barrio.nota} />
+            <Escena1 barrio={nombreBarrio} nota={nota} />
           </motion.div>
         </motion.div>
 
@@ -185,33 +190,18 @@ export function SecuenciaInundacionBarrios({ planContent, children, onClose }: P
         <Agua nivel={nivelAgua} detalles={numero === 4 || numero === 5} />
 
         {numero === 3 && <Escena3 />}
-        {numero === 4 && <Escena4 barrio={barrio.nombre} onResponder={responder} />}
-        {numero === 5 && <Escena5 barrio={barrio.nombre} respuesta={respuesta} />}
-        {numero === 6 && <Escena6 barrio={barrio.nombre}>{planContent ?? children}</Escena6>}
+        {numero === 4 && <Escena4 barrio={nombreBarrio} onResponder={responder} />}
+        {numero === 5 && <Escena5 barrio={nombreBarrio} respuesta={respuesta} />}
+        {numero === 6 && <Escena6 barrio={nombreBarrio}>{planContent ?? children}</Escena6>}
 
         <div className="absolute left-[2cqw] top-[2cqh] z-20 rounded-full px-[2cqmin] py-[1cqmin]" style={{ background: C.amarillo }}>
           <img src="/assets/images/logo.png" alt="Datos & Territorios" className="w-[24cqmin]" />
         </div>
 
-        {/* ===== Antes de empezar: elegir barrio ===== */}
+        {/* ===== Antes de empezar ===== */}
         {!iniciada && (
           <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-[3cqmin] p-4 text-center" style={{ background: "rgba(122, 31, 31, 0.93)", color: C.amarillo }}>
-            <p className="text-2xl md:text-4xl">Elige tu barrio</p>
-            <div role="radiogroup" aria-label="Barrio" className="flex flex-wrap justify-center gap-2">
-              {(Object.keys(barrios) as BarrioId[]).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="radio"
-                  aria-checked={id === barrioId}
-                  onClick={() => setBarrioId(id)}
-                  className="cursor-pointer rounded-full border-2 px-4 py-2 text-base uppercase tracking-wider md:text-xl"
-                  style={{ borderColor: C.amarillo, background: id === barrioId ? C.amarillo : "transparent", color: id === barrioId ? C.granate : C.amarillo }}
-                >
-                  {barrios[id].nombre}
-                </button>
-              ))}
-            </div>
+            <p className="text-2xl md:text-4xl">{nombreBarrio}</p>
             <button type="button" onClick={iniciar} className="cursor-pointer rounded-full border-4 px-8 py-3 text-2xl uppercase tracking-widest" style={{ background: C.amarillo, borderColor: C.mostaza, color: C.granate }}>
               ▶ Iniciar
             </button>
@@ -237,17 +227,6 @@ export function SecuenciaInundacionBarrios({ planContent, children, onClose }: P
             </button>
           ))}
         </div>
-        <label className="flex items-center gap-2 text-sm" style={{ color: C.amarillo }}>
-          Barrio
-          <select
-            value={barrioId}
-            onChange={(e) => setBarrioId(e.target.value as BarrioId)}
-            className="rounded-full px-3 py-2 font-texto"
-            style={{ background: C.amarillo, color: C.granate }}
-          >
-            {(Object.keys(barrios) as BarrioId[]).map((id) => <option key={id} value={id}>{barrios[id].nombre}</option>)}
-          </select>
-        </label>
       </div>
     </div>
   );

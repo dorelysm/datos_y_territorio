@@ -1,13 +1,5 @@
 // Datos editables de la secuencia de inundación.
 
-export const barrios = {
-  "la-playa": { nombre: "La Playa", nota: "[DESCRIPCIÓN DEL RIESGO – completar]" },
-  "las-flores": { nombre: "Las Flores", nota: "[DESCRIPCIÓN DEL RIESGO – completar]" },
-  rebolo: { nombre: "Rebolo", nota: "[DESCRIPCIÓN DEL RIESGO – completar]" },
-  "barrio-abajo": { nombre: "Barrio Abajo", nota: "[DESCRIPCIÓN DEL RIESGO – completar]" },
-};
-
-export type BarrioId = keyof typeof barrios;
 export type Respuesta = "si" | "no" | "nino";
 
 export interface SonidoEscena {

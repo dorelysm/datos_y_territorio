@@ -8,6 +8,7 @@ import check from "../components/sounds/check.js";
 import { retumbo, pitidos } from "./sonidos.js";
 import { crearAudio, pop } from "./audioIncendio.js";
 import teru from "../../images/teru-incendio.png";
+import { PlanResumen } from "./PlanResumen.jsx";
 
 // Paleta de la serie "Datos & Territorios".
 const C = { granate: "#7A1F1F", ocre: "#C8962B", amarillo: "#FBE38E", arena: "#D9B860", alerta: "#C62828" };
@@ -17,7 +18,7 @@ const DURACION = 22;
 const INICIOS = [0, 4, 7, 11, 15, 19];
 const TITULOS = ["Contexto", "Alguien avisa", "¡Alerta!", "Emergencia", "Zona de riesgo", "Plan de prevención"];
 
-export function SecuenciaRiesgoIncendio({ barrio, onClose, onVerPlan }) {
+export function SecuenciaRiesgoIncendio({ barrio, recomendaciones, onClose, onVerPlan }) {
   const [iniciada, setIniciada] = useState(false);
   const [pausada, setPausada] = useState(false);
   const [silencio, setSilencio] = useState(false);
@@ -185,20 +186,17 @@ export function SecuenciaRiesgoIncendio({ barrio, onClose, onVerPlan }) {
         )}
       </div>
 
-      {/* ===== Escena 6: espacio reservado para el plan ===== */}
+      {/* ===== Escena 6: qué hacer, con las recomendaciones de la consulta ===== */}
       {escena === 6 && (
         <div className="absolute inset-0 flex items-center justify-center px-6">
-          <motion.div initial={{ y: "100vh" }} animate={{ y: 0 }} transition={{ type: "spring", stiffness: 90, damping: 15 }}>
-            <motion.button
-              type="button"
-              onClick={() => onVerPlan?.()}
-              className="flex h-[55vh] w-[82vw] cursor-pointer items-center justify-center rounded-3xl border-[8px] p-8 text-center text-4xl uppercase leading-tight md:h-[400px] md:w-[600px] md:text-6xl"
-              style={{ background: C.amarillo, borderColor: C.granate }}
-              animate={sinMovimiento ? { scale: 1 } : { scale: [1, 1.03, 1] }}
-              transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-            >
-              Espacio de plan de prevención
-            </motion.button>
+          <motion.div
+            initial={{ y: "100vh" }}
+            animate={{ y: 0 }}
+            transition={{ type: "spring", stiffness: 90, damping: 15 }}
+            className="w-[min(88vw,600px)] rounded-3xl border-[8px] p-6 md:p-8"
+            style={{ background: C.amarillo, borderColor: C.granate }}
+          >
+            <PlanResumen recomendaciones={recomendaciones} onVerPlan={onVerPlan} />
           </motion.div>
         </div>
       )}

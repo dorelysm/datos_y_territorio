@@ -2707,3 +2707,11 @@ legend {
 .zonas-reglas dd {
   margin: 0 0 0 0.75rem;
 }
+
+/* Botones de simulación bajo el resultado de la consulta ciudadana */
+.ciudadano-simulaciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}

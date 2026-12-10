@@ -154,11 +154,7 @@ export function ImagenTeruInundacion() {
       animate={{ scale: 1, opacity: 1 }}
       transition={{ duration: 0.7 }}
     >
-      {fallo ? (
-        <div className="flex aspect-square items-center justify-center rounded-3xl border-4 border-dashed font-texto normal-case" style={{ background: C.amarillo, borderColor: C.granate }}>
-          teru-inundacion.png
-        </div>
-      ) : (
+      {fallo ? null : (
         <img
           src="/assets/images/teru-inundacion.png"
           alt="Teru mirando de frente, preocupado por la inundación"
@@ -173,7 +169,7 @@ export function ImagenTeruInundacion() {
 
 const MENSAJES: Record<Respuesta, (barrio: string) => string> = {
   si: () => "Protege primero a los niños y ubícate en un lugar alto.",
-  no: (barrio) => `Aléjate de arroyos y zonas bajas de ${barrio}.`,
+  no: (barrio) => `Aléjate de arroyos y zonas bajas de ${barrio === "Tu zona" ? "tu zona" : barrio}.`,
   nino: () => "Busca a un adulto de confianza y quédate con él.",
 };
 
@@ -199,7 +195,8 @@ export function CuadradoPlan({ barrio, children }: { barrio: string; children?: 
   return (
     <motion.section
       aria-label="Plan de prevención"
-      className="flex aspect-square w-[min(420px,64cqh,82cqw)] flex-col items-center justify-center overflow-auto rounded-3xl border-4 border-dashed p-[4cqmin] text-center"
+      // Con contenido crece hasta el alto disponible; sin él queda cuadrado.
+      className={`flex ${children ? "max-h-[84cqh] w-[min(460px,86cqw)]" : "aspect-square w-[min(420px,64cqh,82cqw)]"} flex-col items-center justify-center overflow-auto rounded-3xl border-4 p-[4cqmin] text-center`}
       // El anillo amarillo separa el punteado dorado del panel mostaza.
       style={{ background: C.amarillo, borderColor: C.mostaza, boxShadow: `0 0 0 8px ${C.amarillo}, 0 18px 32px rgba(0, 0, 0, 0.22)` }}
       initial={{ scale: 0.8, opacity: 0 }}
@@ -208,8 +205,8 @@ export function CuadradoPlan({ barrio, children }: { barrio: string; children?: 
     >
       {children ?? (
         <>
-          <h2 className="leading-tight" style={letra(22, 6.6, 46)}>Espacio de plan de prevención</h2>
-          <p className="mt-[2cqmin] font-texto normal-case" style={letra(12, 2.8, 18)}>Plan de gestión del riesgo – {barrio}</p>
+          <h2 className="leading-tight" style={letra(22, 6.6, 46)}>Qué hacer</h2>
+          <p className="mt-[2cqmin] font-texto normal-case" style={letra(12, 2.8, 18)}>{barrio}: en emergencia llama al 123</p>
         </>
       )}
     </motion.section>
