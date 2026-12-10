@@ -90,4 +90,5 @@ export const aceptarAviso = () => pedir("POST", "/api/auth/aceptar-aviso");
 // Capas GeoJSON del mapa. Las zonas y los cauces son públicas; los inmuebles exigen analista o administrador.
 export const obtenerZonas = (signal) => pedir("GET", "/api/capas/zonas.geojson", undefined, signal);
 export const obtenerCauces = (signal) => pedir("GET", "/api/capas/cauces.geojson", undefined, signal);
+export const obtenerEventos = (signal) => pedir("GET", "/api/capas/eventos.geojson", undefined, signal);
 export const obtenerInmuebles = (signal) => pedir("GET", "/api/capas/inmuebles.geojson", undefined, signal);

@@ -1,10 +1,14 @@
-// Mapa interactivo de zonas de amenaza, cauces e inmuebles (Leaflet + OpenStreetMap).
+// Mapa interactivo de zonas de amenaza, cauces, inmuebles y eventos históricos (Leaflet + OpenStreetMap).
 // Leaflet se usa directamente dentro de un efecto. Los popups se construyen con nodos DOM y
 // textContent (nunca con cadenas HTML) para que ningún dato de la API pueda inyectar marcado.
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { obtenerCauces, obtenerInmuebles, obtenerZonas } from "../services/api.js";
+import { obtenerCauces, obtenerEventos, obtenerInmuebles, obtenerZonas } from "../services/api.js";
+import {
+  clasesConcentracion, colorConcentracion, contarPorZona, familiaDe, filtrarEventos, gruposDeTipos, rangoDeAnios,
+} from "./capaEventos.js";
+import { FiltrosEventos } from "./filtrosEventos.jsx";
 
 const COLOR_NIVEL = { alta: "#8e1b10", media: "#e8751a", baja: "#f2d94e" };
 const COLOR_NIVEL_OTRO = "#6f8fb8";
@@ -12,6 +16,7 @@ const COLOR_TIPO = { inundacion: "#0b5c8e", deslizamiento: "#5b3a1a", incendio_f
 const DASH_TIPO = { inundacion: null, deslizamiento: "8 5", incendio_forestal: "2 5" };
 const COLOR_ESTADO = { Bueno: "#12806f", Regular: "#f2c14e", Malo: "#3b0a5e" };
 const COLOR_ESTADO_OTRO = "#555555";
+const COLOR_FAMILIA = { ...COLOR_TIPO, otro: "#333333" };
 
 const NOMBRE_TIPO = { inundacion: "Inundación", deslizamiento: "Deslizamiento", incendio_forestal: "Incendio forestal" };
 const nombreTipo = (tipo) => NOMBRE_TIPO[tipo] ?? tipo ?? "Sin dato";
@@ -40,23 +45,44 @@ function popup(titulo, filas) {
 }
 
 // Una fila por zona y nivel (así vienen las capas), con el número de inmuebles que cae en cada una.
-function resumenZonas(zonas, inmuebles) {
+function resumenZonas(zonas, inmuebles, eventosPorZona) {
   const conteo = new Map();
   for (const f of inmuebles?.features ?? []) {
     const clave = `${f.properties.id_zona}|${f.properties.nivel_amenaza ?? ""}|${f.properties.tipo_amenaza ?? ""}`;
     conteo.set(clave, (conteo.get(clave) ?? 0) + 1);
   }
-  return (zonas?.features ?? []).map(({ properties: p }) => ({
+  const vistas = new Set();
+  return (zonas?.features ?? []).map(({ properties: p }) => {
+    const primera = !vistas.has(p.id_zona);
+    vistas.add(p.id_zona);
+    return {
     ...p,
     inmuebles: inmuebles ? (conteo.get(`${p.id_zona}|${p.nivel_amenaza ?? ""}|${p.tipo_amenaza ?? ""}`) ?? 0) : null,
-  }));
+    // Los eventos se cuentan por zona (no por nivel): se muestran en la primera fila de cada zona.
+    eventos: eventosPorZona ? (primera ? (eventosPorZona.get(p.id_zona) ?? 0) : "—") : null,
+    };
+  });
+}
+
+// Una sola figura por zona (la de mayor extensión), para que las capas superpuestas no sumen color.
+// Se calcula una vez al montar el mapa, no en cada cambio del filtro.
+function zonaMayor(features) {
+  const mayores = new Map();
+  for (const f of features) {
+    const b = L.geoJSON(f).getBounds();
+    const tam = (b.getNorth() - b.getSouth()) * (b.getEast() - b.getWest());
+    if (!mayores.has(f.properties.id_zona) || tam > mayores.get(f.properties.id_zona).tam) mayores.set(f.properties.id_zona, { f, tam });
+  }
+  return [...mayores.values()].map(({ f }) => f);
 }
 
 export function MapaRiesgo() {
   const contenedor = useRef(null);
   const [estado, setEstado] = useState("cargando"); // cargando | listo | error
   const [aviso, setAviso] = useState("");
-  const [datos, setDatos] = useState({ zonas: null, inmuebles: null });
+  const [datos, setDatos] = useState({ zonas: null, inmuebles: null, eventos: null });
+  const [filtro, setFiltro] = useState(null); // { tipos, desde, hasta }; null hasta tener eventos
+  const capas = useRef(null); // grupos de Leaflet que se redibujan al cambiar el filtro
 
   useEffect(() => {
     const preferencia = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -82,13 +108,15 @@ export function MapaRiesgo() {
 
     let cancelado = false;
     const aborto = new AbortController();
-    Promise.allSettled([obtenerZonas(aborto.signal), obtenerCauces(aborto.signal), obtenerInmuebles(aborto.signal)]).then(([z, c, i]) => {
+    Promise.allSettled([
+      obtenerZonas(aborto.signal), obtenerCauces(aborto.signal), obtenerInmuebles(aborto.signal), obtenerEventos(aborto.signal),
+    ]).then(([z, c, i, ev]) => {
       if (cancelado) return;
       if (z.status !== "fulfilled") {
         setEstado("error");
         return;
       }
-      const capas = {};
+      const control = {};
       const zonas = L.geoJSON(z.value, {
         style: (f) => ({
           color: COLOR_TIPO[f.properties.tipo_amenaza] ?? "#333333",
@@ -105,11 +133,11 @@ export function MapaRiesgo() {
           ]), { autoPan: !quieto() });
         },
       }).addTo(mapa);
-      capas["Zonas de amenaza"] = zonas;
+      control["Zonas de amenaza"] = zonas;
 
       const faltan = [];
       if (c.status === "fulfilled") {
-        capas["Cauces"] = L.geoJSON(c.value, {
+        control["Cauces"] = L.geoJSON(c.value, {
           style: { color: "#0b5c8e", weight: 3, opacity: 0.9 },
           onEachFeature: (f, capa) => capa.bindPopup(() => popup("Cauce", [
             ["Zona", f.properties.nombre_zona ?? f.properties.id_zona], ["Amenaza", nombreTipo(f.properties.tipo_amenaza)],
@@ -118,7 +146,7 @@ export function MapaRiesgo() {
       } else faltan.push("cauces");
 
       if (i.status === "fulfilled") {
-        capas["Inmuebles"] = L.geoJSON(i.value, {
+        control["Inmuebles"] = L.geoJSON(i.value, {
           pointToLayer: (f, latlng) => L.circleMarker(latlng, {
             radius: 5, weight: 1.5, color: "#ffffff", fillColor: colorEstado(f.properties.estado_estructural), fillOpacity: 0.95,
           }),
@@ -132,10 +160,33 @@ export function MapaRiesgo() {
         }).addTo(mapa);
       } else faltan.push("inmuebles");
 
-      L.control.layers(null, capas, { collapsed: true }).addTo(mapa);
+      if (ev.status === "fulfilled") {
+        // Las dos capas de eventos empiezan apagadas; se llenan según el filtro. La concentración va en un
+        // panel propio bajo las zonas para no tapar los popups ni los inmuebles.
+        mapa.createPane("concentracion").style.zIndex = 380;
+        capas.current = {
+          eventos: L.layerGroup(),
+          concentracion: L.layerGroup(),
+          renderizador: L.canvas({ pane: "concentracion" }),
+          mayores: zonaMayor(z.value.features),
+          quieto,
+        };
+        control["Eventos históricos"] = capas.current.eventos;
+        control["Concentración de eventos por zona"] = capas.current.concentracion;
+      } else faltan.push("eventos");
+
+      L.control.layers(null, control, { collapsed: true }).addTo(mapa);
       const limites = zonas.getBounds();
       if (limites.isValid()) mapa.fitBounds(limites, { padding: [20, 20], animate: !quieto() });
-      setDatos({ zonas: z.value, inmuebles: i.status === "fulfilled" ? i.value : null });
+      const eventos = ev.status === "fulfilled" ? ev.value.features : null;
+      setDatos({ zonas: z.value, inmuebles: i.status === "fulfilled" ? i.value : null, eventos });
+      const rango = eventos && rangoDeAnios(eventos);
+      if (eventos) {
+        setFiltro({
+          tipos: new Set(eventos.map((e) => e.properties.tipo_evento ?? "Sin dato")),
+          desde: rango ? rango[0] : 0, hasta: rango ? rango[1] : 9999,
+        });
+      }
       setAviso(faltan.length ? `No se pudieron cargar estas capas: ${faltan.join(", ")}.` : "");
       setEstado("listo");
     });
@@ -145,16 +196,55 @@ export function MapaRiesgo() {
       aborto.abort();
       observador.disconnect();
       preferencia.removeEventListener("change", alCambiar);
+      capas.current = null;
       mapa.remove();
     };
   }, []);
 
-  const filas = useMemo(() => resumenZonas(datos.zonas, datos.inmuebles), [datos]);
+  const rango = useMemo(() => (datos.eventos ? rangoDeAnios(datos.eventos) : null), [datos.eventos]);
+  const grupos = useMemo(() => (datos.eventos ? gruposDeTipos(datos.eventos) : []), [datos.eventos]);
+  const anios = useMemo(() => (rango ? Array.from({ length: rango[1] - rango[0] + 1 }, (_, n) => rango[0] + n) : null), [rango]);
+  const visibles = useMemo(() => (datos.eventos && filtro ? filtrarEventos(datos.eventos, filtro, rango) : []), [datos.eventos, filtro, rango]);
+  const eventosOrdenados = useMemo(
+    () => [...visibles].sort((a, b) => String(b.properties.fecha ?? "").localeCompare(String(a.properties.fecha ?? ""))),
+    [visibles],
+  );
+  const porZona = useMemo(() => (datos.eventos ? contarPorZona(visibles) : null), [datos.eventos, visibles]);
+  const clases = useMemo(() => clasesConcentracion(Math.max(0, ...(porZona?.values() ?? []))), [porZona]);
+  const filas = useMemo(() => resumenZonas(datos.zonas, datos.inmuebles, porZona), [datos, porZona]);
+
+  // Redibuja las dos capas de eventos cuando cambia el filtro.
+  useEffect(() => {
+    const c = capas.current;
+    if (!c || !porZona) return;
+    const { quieto } = c;
+    c.eventos.clearLayers();
+    for (const e of visibles) {
+      const p = e.properties;
+      const [lng, lat] = e.geometry.coordinates;
+      const color = COLOR_FAMILIA[familiaDe(p.tipo_evento).id];
+      // Círculo grande, hueco (relleno blanco) y borde grueso: se distingue de los inmuebles sin depender del color.
+      L.circleMarker([lat, lng], { radius: 8, weight: 4, color, fillColor: "#ffffff", fillOpacity: 1 })
+        .bindPopup(() => popup(texto(p.tipo_evento), [
+          ["Fecha", p.fecha], ["Zona", p.id_zona], ["Barrio", p.barrio],
+          ["Viviendas afectadas", p.viviendas_afectadas], ["Personas afectadas", p.personas_afectadas],
+        ]), { autoPan: !quieto() })
+        .addTo(c.eventos);
+    }
+    c.concentracion.clearLayers();
+    for (const f of c.mayores) {
+      const n = porZona.get(f.properties.id_zona) ?? 0;
+      L.geoJSON(f, {
+        renderer: c.renderizador, interactive: false,
+        style: { color: "#54278f", weight: 1, fillColor: colorConcentracion(n, clases), fillOpacity: 0.75 },
+      }).addTo(c.concentracion);
+    }
+  }, [visibles, porZona, clases, estado]);
 
   return (
     <div className="mapa-contenido">
       <div className="mapa-marco">
-        <div ref={contenedor} className="mapa-lienzo" role="region" aria-label="Mapa de zonas de amenaza e inmuebles" />
+        <div ref={contenedor} className="mapa-lienzo" role="region" aria-label="Mapa de zonas de amenaza, inmuebles y eventos históricos" />
         {estado === "cargando" && <p className="mapa-estado" role="status">Cargando el mapa…</p>}
         {estado === "error" && (
           <p className="mapa-estado mapa-estado-error" role="alert">
@@ -163,6 +253,11 @@ export function MapaRiesgo() {
         )}
       </div>
       {aviso && <p className="mapa-aviso" role="alert">{aviso}</p>}
+
+      {filtro && (
+        <FiltrosEventos grupos={grupos} anios={anios} filtro={filtro} visibles={visibles.length}
+          total={datos.eventos.length} onChange={setFiltro} />
+      )}
 
       <div className="mapa-leyenda" role="group" aria-label="Leyenda del mapa">
         <ul>
@@ -185,6 +280,25 @@ export function MapaRiesgo() {
           ))}
           <li><span className="muestra punto" style={{ background: COLOR_ESTADO_OTRO }} aria-hidden="true" />Sin dato</li>
         </ul>
+        {datos.eventos && (
+          <>
+            <ul>
+              <li className="mapa-leyenda-titulo">Eventos históricos (círculo hueco con borde grueso)</li>
+              {["inundacion", "deslizamiento", "incendio_forestal"].map((id) => (
+                <li key={id}>
+                  <span className="muestra evento" style={{ borderColor: COLOR_FAMILIA[id] }} aria-hidden="true" />
+                  {nombreTipo(id)}
+                </li>
+              ))}
+            </ul>
+            <ul>
+              <li className="mapa-leyenda-titulo">Concentración de eventos por zona (eventos visibles)</li>
+              {clases.map((c) => (
+                <li key={c.etiqueta}><span className="muestra" style={{ background: c.color }} aria-hidden="true" />{c.etiqueta}</li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
 
       <details className="mapa-tabla">
@@ -192,7 +306,10 @@ export function MapaRiesgo() {
         {estado === "listo" && (
           <div className="mapa-tabla-scroll" tabIndex={0} role="region" aria-label="Tabla de zonas de amenaza">
             <table>
-              <caption>Zonas de amenaza y número de inmuebles en cada una</caption>
+              <caption>
+                Zonas de amenaza, inmuebles en cada una y eventos históricos por zona
+                {porZona && " (los eventos se cuentan una vez por zona, en su primera fila)"}
+              </caption>
               <thead>
                 <tr>
                   <th scope="col">Zona</th>
@@ -200,6 +317,7 @@ export function MapaRiesgo() {
                   <th scope="col">Tipo de amenaza</th>
                   <th scope="col">Nivel</th>
                   <th scope="col">Inmuebles</th>
+                  {porZona && <th scope="col">Eventos (filtro actual)</th>}
                 </tr>
               </thead>
               <tbody>
@@ -210,6 +328,7 @@ export function MapaRiesgo() {
                     <td>{nombreTipo(f.tipo_amenaza)}</td>
                     <td>{nombreNivel(f.nivel_amenaza)}</td>
                     <td>{f.inmuebles === null ? "Sin dato" : f.inmuebles}</td>
+                    {porZona && <td>{f.eventos}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -217,6 +336,39 @@ export function MapaRiesgo() {
           </div>
         )}
       </details>
+
+      {datos.eventos && (
+        <details className="mapa-tabla">
+          <summary>Ver los eventos visibles como tabla</summary>
+          <div className="mapa-tabla-scroll" tabIndex={0} role="region" aria-label="Tabla de eventos visibles">
+            <table>
+              <caption>Eventos históricos que cumplen el filtro actual, del más reciente al más antiguo</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">Tipo</th>
+                  <th scope="col">Zona</th>
+                  <th scope="col">Barrio</th>
+                  <th scope="col">Viviendas afectadas</th>
+                  <th scope="col">Personas afectadas</th>
+                </tr>
+              </thead>
+              <tbody>
+                {eventosOrdenados.map((e) => (
+                  <tr key={e.properties.id_evento}>
+                    <th scope="row">{texto(e.properties.fecha)}</th>
+                    <td>{texto(e.properties.tipo_evento)}</td>
+                    <td>{texto(e.properties.id_zona)}</td>
+                    <td>{texto(e.properties.barrio)}</td>
+                    <td>{texto(e.properties.viviendas_afectadas)}</td>
+                    <td>{texto(e.properties.personas_afectadas)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
     </div>
   );
 }
