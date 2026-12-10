@@ -4,18 +4,17 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 
 import logging
-from pathlib import Path
 
 from cryptography.fernet import InvalidToken
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 
 from api import bitacora
-from api.config import RAIZ, ConfigError, Settings, get_settings
+from api.config import ConfigError, Settings, get_settings
 from api.db import crear_esquema, crear_fabrica, crear_motor
 from api.modelos import Usuario
 from api.rutas import admin, auth, campo, capas, datos, inmuebles, parametros, plan, publico, seguimiento, usuarios, zonas
@@ -52,7 +51,7 @@ RUTAS_SIN_CSP = ("/docs", "/redoc", "/docs/oauth2-redirect", "/openapi.json")  #
 
 def _montar_frontend(app: FastAPI, settings: Settings) -> None:
     """Sirve index.html y assets/ si existen. Va al final: no tapa /api, /docs ni /openapi.json."""
-    carpeta = Path(settings.FRONTEND_DIR).resolve() if settings.FRONTEND_DIR else RAIZ
+    carpeta = settings.carpeta_frontend
     indice = carpeta / "index.html"
     if not indice.is_file() or not (carpeta / "assets").is_dir():
         return
@@ -119,6 +118,8 @@ def create_app(settings: Settings | None = None, *, crear_en_arranque: bool = Tr
         respuesta.headers["X-Content-Type-Options"] = "nosniff"
         respuesta.headers["X-Frame-Options"] = "DENY"
         respuesta.headers["Referrer-Policy"] = "same-origin"
+        if settings.es_prod:  # en producción solo se sirve por HTTPS (Railway termina TLS en su borde)
+            respuesta.headers["Strict-Transport-Security"] = "max-age=31536000"
         return respuesta
 
     @app.exception_handler(ConfigError)
@@ -136,6 +137,19 @@ def create_app(settings: Settings | None = None, *, crear_en_arranque: bool = Tr
         app.include_router(modulo.router)
     app.include_router(campo.router_asignaciones)
     app.include_router(campo.router)
+
+    @app.get("/api/salud", tags=["salud"],
+             description="Rol requerido: ninguno. Indica si la API responde y llega a la base de datos "
+                         "(lo usa el healthcheck de Railway).")
+    def salud():
+        try:
+            with motor.connect() as con:
+                con.execute(text("SELECT 1"))
+        except Exception:  # noqa: BLE001 - el detalle se registra, no se expone
+            logger.exception("La base de datos no responde")
+            return JSONResponse({"estado": "sin base de datos"}, status_code=503)
+        return {"estado": "ok"}
+
     _montar_frontend(app, settings)
     return app
 

@@ -776,11 +776,32 @@ h1 {
   .garcia,
   .intro-logo img,
   .rodante,
-  .carga-baldosas span {
+  .carga-baldosas span,
+  .carga-barra span {
     animation: none;
   }
 
   .baldosas.quieto .baldosa {
     translate: none;
   }
+}
+
+/* Etiqueta visible encima de cada campo del formulario de ingreso (WCAG 3.3.2). */
+.etiqueta {
+  display: block;
+  margin: 0 0 0.25rem;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vinotinto);
+}
+
+/* Etiqueta visible encima de cada campo del formulario de ingreso (WCAG 3.3.2). */
+.etiqueta {
+  display: block;
+  margin: 0 0 0.25rem;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vinotinto);
 }

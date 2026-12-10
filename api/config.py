@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import unquote
 
 from cryptography.fernet import Fernet
 from pydantic import model_validator
@@ -39,8 +40,16 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = ""
     # Token de servicio del nodo central de campo (texto en claro; la API compara su SHA-256). Vacío = ingesta apagada.
     CAMPO_INGEST_TOKEN: str = ""
-    # Carpeta con index.html y assets/ (interfaz web). Vacío = raíz del repositorio.
+    # Carpeta con index.html y assets/ (interfaz web). Vacío = dist/ (salida de `npm run build`) si existe;
+    # si no, la raíz del repositorio.
     FRONTEND_DIR: str = ""
+
+    @property
+    def carpeta_frontend(self) -> Path:
+        if self.FRONTEND_DIR:
+            return Path(self.FRONTEND_DIR).resolve()
+        compilada = RAIZ / "dist"
+        return compilada if (compilada / "index.html").is_file() else RAIZ
 
     @property
     def es_prod(self) -> bool:
@@ -80,7 +89,7 @@ class Settings(BaseSettings):
                 problemas.append("DATA_ENCRYPTION_KEY")
             if len(self.ADMIN_PASSWORD) < 12:
                 problemas.append("ADMIN_PASSWORD (mínimo 12 caracteres)")
-            if "territorio_dev" in self.DATABASE_URL:
+            if "territorio_dev" in unquote(self.DATABASE_URL):  # también si viene codificada (%5F)
                 problemas.append("DATABASE_URL (clave de desarrollo)")
             if any(h in o.lower() for o in self.origenes_cors for h in ("localhost", "127.0.0.1")):
                 problemas.append("CORS_ORIGINS (no puede incluir localhost)")
