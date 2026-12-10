@@ -97,13 +97,86 @@ app {
   bottom: 0;
   left: 0;
   z-index: 5;
-  width: min(32svh, 80vw);
-  height: min(32svh, 80vw);
+  /* 1.2 = edificio al 120% */
+  width: calc(min(32svh, 80vw) * 1.2);
+  height: calc(min(32svh, 80vw) * 1.2);
   object-fit: contain;
   object-position: bottom;
   transform: translateX(-22%);
   pointer-events: none;
   user-select: none;
+}
+
+/* ===== Logo en la esquina superior izquierda ===== */
+.logo {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  z-index: 20;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  /* el logo es vinotinto: necesita fondo claro para verse */
+  background: var(--amarillo-claro);
+  box-shadow: 0 4px 14px rgba(60, 20, 15, 0.16);
+}
+
+.logo img {
+  display: block;
+  width: 150px;
+}
+
+.pagina-404 .logo {
+  display: none;
+}
+
+/* ===== Error 404 ===== */
+.caja.caja-404 {
+  max-width: 560px;
+}
+
+.cifra {
+  width: 0.48em;
+  height: 0.72em;
+  margin: 0 0.02em;
+}
+
+.caja-404 .tarjeta {
+  min-height: 420px;
+  text-align: center;
+}
+
+.tarjeta-logo {
+  display: block;
+  width: min(360px, 90%);
+  margin: 0 auto 1.5rem;
+}
+
+.titulo-404 {
+  font-size: clamp(2.25rem, 11vw, 5rem);
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* Split Text (React Bits) */
+.letra {
+  display: inline-block;
+  animation: aparecer-letra 1.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i) * 80ms);
+}
+
+@keyframes aparecer-letra {
+  from { opacity: 0; translate: 0 40px; }
+  to   { opacity: 1; translate: 0 0; }
+}
+
+.caja-404 .detalle {
+  margin: 1rem 0 1.5rem;
+  font-size: 1rem;
+}
+
+.caja-404 .tarjeta > .boton {
+  line-height: 1.5rem;
 }
 
 /* ===== Contenido ===== */
@@ -114,7 +187,7 @@ app {
   min-height: 100svh;
   align-items: flex-start;
   justify-content: center;
-  padding: 2rem 1.25rem 34svh;
+  padding: 5.5rem 1.25rem 40svh;
 }
 
 .caja {
@@ -242,9 +315,23 @@ h1 {
   }
 
   .edificio {
-    width: min(100svh, 70vw);
-    height: min(100svh, 70vw);
+    width: calc(min(100svh, 70vw) * 1.2);
+    height: calc(min(100svh, 70vw) * 1.2);
     transform: translateX(-24%);
+  }
+
+  .logo {
+    top: 1.5rem;
+    left: 1.5rem;
+  }
+
+  .logo img {
+    width: 220px;
+  }
+
+  /* aquí la tarjeta comparte el ancho con el edificio */
+  .titulo-404 {
+    font-size: clamp(2.25rem, 6vw, 5rem);
   }
 
   .contenido {
@@ -257,7 +344,8 @@ h1 {
 /* Respeta la opción "reducir movimiento" del sistema */
 @media (prefers-reduced-motion: reduce) {
   .baldosa,
-  .caja {
+  .caja,
+  .letra {
     animation: none;
   }
 }

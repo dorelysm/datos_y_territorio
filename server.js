@@ -122,19 +122,21 @@ function sendJson(response, status, data) {
 }
 
 // Solo se publican index.html y la carpeta assets; data/ nunca se expone.
+// Cualquier otra dirección recibe index.html con estado 404 para mostrar la página de error.
 function sendFile(response, pathname) {
-  const file = pathname === "/" ? join(ROOT, "index.html") : resolve(ROOT, `.${pathname}`);
-  const allowed = pathname === "/" || file.startsWith(ASSETS);
-
+  const isHome = pathname === "/" || pathname === "/index.html";
+  let file = resolve(ROOT, `.${pathname}`);
+  let status = 200;
   let content;
   try {
-    if (!allowed) throw new Error("fuera de assets");
+    if (!file.startsWith(ASSETS)) throw new Error("fuera de assets");
     content = readFileSync(file);
   } catch {
-    response.writeHead(404).end("No encontrado");
-    return;
+    file = join(ROOT, "index.html");
+    content = readFileSync(file);
+    if (!isHome) status = 404;
   }
-  response.writeHead(200, {
+  response.writeHead(status, {
     "Content-Type": MIME_TYPES[extname(file)] || "application/octet-stream",
     "Cache-Control": "no-cache",
   });
