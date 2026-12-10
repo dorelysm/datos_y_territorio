@@ -1,5 +1,5 @@
 # Dependencias de ejecución de la API (las usa el Dockerfile). Mismas versiones que requirements.txt.
-# Quedan fuera pytest y httpx (solo pruebas).
+# Queda fuera pytest (solo pruebas).
 fastapi==0.166.0
 uvicorn==0.56.0
 sqlalchemy==2.1.10
@@ -10,6 +10,8 @@ argon2-cffi==25.1.0
 cryptography==51.0.1
 shapely==2.2.0
 python-multipart==0.0.34
+# Cliente del servidor QVAC (asistente Atlas)
+httpx==0.29.0
 # Carga de datos desde el panel de administración (import perezoso de pipeline/limpieza.py)
 pandas==3.1.2
 geopandas==1.2.1

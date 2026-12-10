@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 from cryptography.fernet import Fernet
-from pydantic import model_validator
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -43,6 +43,20 @@ class Settings(BaseSettings):
     # Carpeta con index.html y assets/ (interfaz web). Vacío = dist/ (salida de `npm run build`) si existe;
     # si no, la raíz del repositorio.
     FRONTEND_DIR: str = ""
+    # Asistente Atlas: servidor QVAC de la organización (API compatible con OpenAI). Ninguna es obligatoria
+    # para arrancar: sin QVAC_BASE_URL y QVAC_API_KEY el asistente responde 503 y el resto de la API sigue igual.
+    QVAC_BASE_URL: str = ""
+    QVAC_API_KEY: SecretStr = SecretStr("")
+    QVAC_MODEL: str = "qwen4-mtp"
+    # Ruta a un certificado de CA propio (opcional). Nunca se desactiva la verificación TLS.
+    QVAC_CA_BUNDLE: str = ""
+    QVAC_TIMEOUT_SECONDS: float = 60
+    # Límites de preguntas a Atlas por usuario.
+    ATLAS_LIMIT_PER_MINUTE: int = 10
+    ATLAS_LIMIT_PER_HOUR: int = 60
+    # Costo acotado por pregunta: plazo total y preguntas simultáneas por proceso.
+    ATLAS_DEADLINE_SECONDS: float = 45
+    ATLAS_MAX_CONCURRENT: int = 4
 
     @property
     def carpeta_frontend(self) -> Path:
@@ -50,6 +64,10 @@ class Settings(BaseSettings):
             return Path(self.FRONTEND_DIR).resolve()
         compilada = RAIZ / "dist"
         return compilada if (compilada / "index.html").is_file() else RAIZ
+
+    @property
+    def qvac_configurado(self) -> bool:
+        return bool(self.QVAC_BASE_URL.strip() and self.QVAC_API_KEY.get_secret_value().strip())
 
     @property
     def es_prod(self) -> bool:
