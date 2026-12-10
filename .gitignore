@@ -33,6 +33,7 @@ npm-debug.log*
 
 # --- Datos generados y bases locales ---
 data/processed/
+data/salidas/
 *.sqlite
 *.sqlite3
 *.db

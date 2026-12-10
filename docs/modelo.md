@@ -1,6 +1,6 @@
 # Modelo de riesgo (F1)
 
-Código: `pipeline/modelo.py`. Se ejecuta con `python -m pipeline.modelo`, tras cada carga de datos, de visitas de campo y de cambio de parámetros (`api/recalculo.py`). Resultados: tabla `resultados_riesgo`, `data/processed/resultados_riesgo.csv` y `data/processed/modelo_meta.json` (pesos estimados y usados, validación y banderas). Fuentes: ver `docs/referencias.md`.
+Código: `pipeline/modelo.py`. Se ejecuta con `python -m pipeline.modelo`, tras cada carga de datos, de visitas de campo y de cambio de parámetros (`api/recalculo.py`). Resultados: tabla `resultados_riesgo`, `data/salidas/resultados_riesgo.csv` y `data/salidas/modelo_meta.json` (pesos estimados y usados, validación y banderas). Fuentes: ver `docs/referencias.md`.
 
 ## Fórmula
 
@@ -35,7 +35,7 @@ Se guardan los cuatro componentes en 0..1 (la API los entrega en 0..100), el pun
 
 Estimación (sin circularidad): regresión de Poisson sin intercepto y con coeficientes no negativos, `eventos_previos ~ β1·X1 + β2·X2`, con `X1 = A'·VF'·E` y `X2 = A'·VS·E`, donde A' = A0/100 (sin historial de zona) y VF' excluye `eventos_previos`. Se resuelve con actualizaciones multiplicativas (numpy, sin dependencias nuevas). `w1 = β1/(β1+β2)`. Intervalo del 95 % con 200 remuestreos bootstrap. Piso normativo: si `w2` estimado < 0,3 se usa 0,3 (Ley 1523). Si el administrador fijó pesos en `/api/admin/parametros`, esos tienen prioridad; si el ajuste falla se usan 0,6 y 0,4.
 
-Última corrida sobre `data/processed` (valores en `modelo_meta.json`): w1 estimado 0,314 (IC95 % 0,228–0,380), w2 estimado 0,686; usados los mismos (el piso no se activó). Antes de dar E = 0,2 a los inmuebles comerciales sin personas el ajuste daba w1 ≈ 0,20 y w2 ≈ 0,80: el resultado es sensible a ese tipo de decisión y es contraintuitivo que la vulnerabilidad social domine; refleja cómo se generó el sample sintético.
+Última corrida sobre `data/processed` (valores en `data/salidas/modelo_meta.json`): w1 estimado 0,314 (IC95 % 0,228–0,380), w2 estimado 0,686; usados los mismos (el piso no se activó). Antes de dar E = 0,2 a los inmuebles comerciales sin personas el ajuste daba w1 ≈ 0,20 y w2 ≈ 0,80: el resultado es sensible a ese tipo de decisión y es contraintuitivo que la vulnerabilidad social domine; refleja cómo se generó el sample sintético.
 
 ## Niveles
 

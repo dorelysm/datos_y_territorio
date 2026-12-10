@@ -25,6 +25,9 @@ logger = logging.getLogger(__name__)
 
 RAIZ = Path(__file__).resolve().parents[1]
 DIR_PROCESADOS = RAIZ / "data" / "processed"
+# Las salidas van a data/salidas, no a data/processed: esa carpeta es la entrada de api.carga (y de las
+# pruebas), y unos resultados ahí se cargarían como si fueran datos.
+DIR_SALIDAS = RAIZ / "data" / "salidas"
 COSTOS_CSV = RAIZ / "data" / "raw" / "costos_referencia.csv"
 
 # ---- Constantes del método --------------------------------------------------------------
@@ -493,7 +496,7 @@ def sembrar_seguimiento(db: Session, estados: dict[str, str]) -> int:
     return len(nuevos)
 
 
-def guardar_plan(db: Session, plan: pd.DataFrame, directorio: Path | None = DIR_PROCESADOS) -> None:
+def guardar_plan(db: Session, plan: pd.DataFrame, directorio: Path | None = DIR_SALIDAS) -> None:
     """Reemplaza plan_prevencion, guarda el resumen en `parametros` ('plan_meta'), siembra el seguimiento y quita la
     marca de «plan desactualizado», todo en una transacción. Con `directorio` escribe plan_prevencion.csv y
     plan_meta.json (solo agregados)."""

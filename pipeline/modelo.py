@@ -21,6 +21,9 @@ logger = logging.getLogger(__name__)
 
 RAIZ = Path(__file__).resolve().parents[1]
 DIR_PROCESADOS = RAIZ / "data" / "processed"
+# Las salidas van a data/salidas, no a data/processed: esa carpeta es la entrada de api.carga (y de las
+# pruebas), y unos resultados ahí se cargarían como si fueran datos.
+DIR_SALIDAS = RAIZ / "data" / "salidas"
 ANIO_INICIO = 2015
 
 # ---- Constantes del método --------------------------------------------------------------
@@ -541,7 +544,7 @@ def calcular_desde_datos(inm: pd.DataFrame, ev: pd.DataFrame, zon: dict, hog: pd
     return out
 
 
-def guardar(db: Session, df: pd.DataFrame, directorio: Path | None = DIR_PROCESADOS) -> None:
+def guardar(db: Session, df: pd.DataFrame, directorio: Path | None = DIR_SALIDAS) -> None:
     """Reemplaza resultados_riesgo y quita la marca de «resultados desactualizados». Si ya hay un plan de
     prevención (se calculó con resultados anteriores), el plan queda marcado como desactualizado hasta que
     se recalcule (F2). Guarda los umbrales y pesos vigentes en `parametros` ('modelo_meta') y, con
