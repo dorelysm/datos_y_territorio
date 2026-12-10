@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from api.config import Settings
 from api.db import get_db
-from api.modelos import Cauce, Evento, Inmueble, VersionDatos, Zona
+from api.modelos import Cauce, Evento, Inmueble, ResultadoRiesgo, VersionDatos, Zona
 from api.privacidad import ocultar
 from api.seguridad import get_settings_app, requiere_rol
 
@@ -73,13 +73,33 @@ def eventos(db: Session = Depends(get_db), settings: Settings = Depends(get_sett
     return _coleccion(db, "eventos", "evento (coordenada redondeada a ~100 m)", feats)
 
 
+def _componente(v: float | None) -> int | None:
+    return None if v is None else round(100 * v)
+
+
+def _lista(texto: str | None) -> list[str]:
+    try:
+        v = json.loads(texto) if texto else []
+    except ValueError:
+        return []
+    return [str(x) for x in v][:3] if isinstance(v, list) else []
+
+
 @router.get("/inmuebles.geojson", summary="Capa de inmuebles",
-            description="Rol requerido: analista o administrador. Puntos con atributos físicos; sin datos "
-            "de hogares ni de población.",
+            description="Rol requerido: analista o administrador. Puntos con atributos físicos y, si el modelo "
+            "ya se calculó, los componentes del riesgo (amenaza, vuln_fisica, vuln_social, exposicion en 0 a 100), "
+            "puntaje, nivel_riesgo y las 3 variables que más lo explican; sin datos de hogares ni de población.",
             dependencies=[Depends(requiere_rol("analista", "administrador"))])
 def inmuebles(db: Session = Depends(get_db)):
-    filas = db.execute(select(Inmueble, func.ST_AsGeoJSON(Inmueble.geom)).order_by(Inmueble.id_inmueble)).all()
+    filas = db.execute(select(Inmueble, func.ST_AsGeoJSON(Inmueble.geom), ResultadoRiesgo)
+                       .outerjoin(ResultadoRiesgo, ResultadoRiesgo.id_inmueble == Inmueble.id_inmueble)
+                       .order_by(Inmueble.id_inmueble)).all()
     return _coleccion(db, "inmuebles", "inmueble", [_feature(g, {
         "id_inmueble": i.id_inmueble, "direccion_aprox": i.direccion_aprox, "barrio": i.barrio,
         "id_zona": i.id_zona, "tipo_amenaza": i.tipo_amenaza, "nivel_amenaza": i.nivel_amenaza,
-        "uso": i.uso, "estado_estructural": i.estado_estructural}) for i, g in filas if g])
+        "uso": i.uso, "estado_estructural": i.estado_estructural, "dato_imputado": bool(i.dato_imputado),
+        "puntaje": None if r is None or r.puntaje is None else round(r.puntaje, 1),
+        "nivel_riesgo": r.nivel if r else None, "posicion": r.posicion if r else None,
+        "amenaza": _componente(r.amenaza) if r else None, "vuln_fisica": _componente(r.vuln_fisica) if r else None,
+        "vuln_social": _componente(r.vuln_social) if r else None, "exposicion": _componente(r.exposicion) if r else None,
+        "top_variables": _lista(r.top_variables) if r else []}) for i, g, r in filas if g])

@@ -29,6 +29,7 @@ from api.db import crear_esquema, crear_fabrica, crear_motor
 from api.seguridad import cifrar, crear_fernet
 
 DIR_PROCESADOS = RAIZ / "data" / "processed"
+CLAVE_PLAN_DESACTUALIZADO = "plan_desactualizado"  # el plan se calculó con resultados anteriores (hasta que F2 lo recalcule)
 CLAVE_DESACTUALIZADO = "resultados_desactualizados"  # fila de `parametros`: existe si los resultados están obsoletos
 
 
@@ -180,6 +181,8 @@ def cargar(db: Session, settings: Settings, directorio: Path = DIR_PROCESADOS,
             conteos[tabla] = len(filas)
             if modelo is m.ResultadoRiesgo:  # resultados nuevos: ya no están desactualizados
                 db.execute(delete(m.Parametro).where(m.Parametro.clave == CLAVE_DESACTUALIZADO))
+            else:  # plan nuevo: vigente
+                db.execute(delete(m.Parametro).where(m.Parametro.clave == CLAVE_PLAN_DESACTUALIZADO))
 
     detalle = {**conteos, "archivos": archivos} if archivos else conteos
     db.add(m.VersionDatos(origen=origen, usuario_id=usuario_id, detalle=detalle))
@@ -201,6 +204,9 @@ def main(argv: list[str] | None = None) -> int:
         conteos = cargar(db, settings, args.dir)
     for tabla, n in conteos.items():
         print(f"{tabla}: {n}")
+    if "resultados_riesgo" not in conteos:  # sin resultados precalculados: se corre el modelo una vez
+        from api import recalculo
+        print("modelo de riesgo:", "calculado" if recalculo.ejecutar("carga inicial") else "no se pudo calcular")
     return 0
 
 

@@ -2027,3 +2027,143 @@ body.pagina-ciudadana app .contenido {
     width: 100%;
   }
 }
+
+/* ----- Diamante de riesgo (SVG) ----- */
+.diamante {
+  display: block;
+  flex: none;
+  height: auto;
+}
+
+.diamante-sm {
+  width: 9.5rem;
+}
+
+.diamante-md {
+  width: 13.5rem;
+}
+
+.diamante-rombo {
+  stroke: #1d0b09;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.diamante-rayado-fondo {
+  fill: #e6e2d8;
+}
+
+.diamante-rayado-linea {
+  stroke: #8d867a;
+  stroke-width: 3;
+}
+
+.diamante text {
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.diamante-etiqueta {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.diamante-sub {
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.diamante-valor {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.diamante-sindato {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.popup-riesgo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.4rem;
+}
+
+.popup-riesgo-texto {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.popup-riesgo-nivel {
+  display: inline-block;
+  margin: 0 0 0.25rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--crema);
+  color: var(--vinotinto-oscuro);
+  font-weight: 800;
+  text-transform: capitalize;
+}
+
+.popup-riesgo-texto ul {
+  margin: 0.2rem 0 0 1rem;
+  padding: 0;
+}
+
+.zona-detalle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.25rem 0 0.1rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--colina);
+  border-radius: 6px;
+  background: #fffdf3;
+}
+
+.zona-detalle-niveles {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+
+.zona-detalle-niveles li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.leyenda-diamante {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.leyenda-diamante > summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.leyenda-diamante-cuerpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+}
+
+.muestra-nivel {
+  flex: none;
+  display: inline-block;
+  width: 1rem;
+  height: 0.7rem;
+  border: 1px solid var(--texto-input);
+}
+
+.leyenda-diamante-nota {
+  max-width: 15rem;
+}
