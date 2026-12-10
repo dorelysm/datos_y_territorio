@@ -200,7 +200,8 @@ def test_sesion_vencida_rechazada(entrar, fabrica, datos_cargados):
     assert c.get("/api/inmuebles").status_code == 401
 
 
-def test_aceptar_aviso_guarda_fecha(entrar, fabrica, datos_cargados):
+def test_aceptar_aviso_guarda_fecha(entrar, fabrica, datos_cargados, sin_aviso):
+    sin_aviso("tecnico")
     c, csrf = entrar("tecnico")
     assert c.post("/api/auth/aceptar-aviso").status_code == 403  # sin CSRF
     r = c.post("/api/auth/aceptar-aviso", headers={"X-CSRF-Token": csrf})

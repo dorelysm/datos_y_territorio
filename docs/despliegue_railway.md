@@ -66,6 +66,10 @@ Remove-Item cookies.txt
 Cambia `admin` si definiste otro `ADMIN_USERNAME`. La respuesta trae los conteos de la carga; un 422
 indica el archivo y la columna con problemas. La carga es repetible: puedes volver a ejecutarla.
 
+> [!NOTE]
+> Antes de la primera carga, el administrador debe iniciar sesión en la web y aceptar el aviso de privacidad
+> (NFR-016). Si no lo hizo, la carga responde 403 con "Debes aceptar el aviso de privacidad...".
+
 ## 4. Verificación
 
 - [ ] El despliegue queda en verde (el healthcheck `/api/salud` responde 200).

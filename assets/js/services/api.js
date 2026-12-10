@@ -40,7 +40,7 @@ async function pedir(method, url, data, signal) {
     } else if (response.status === 401) {
       message = typeof body.detail === "string" ? body.detail : "Tu sesión terminó. Ingresa de nuevo.";
     } else if (response.status === 403) {
-      message = "No tienes permiso para esta acción.";
+      message = typeof body.detail === "string" ? body.detail : "No tienes permiso para esta acción.";
     } else if (response.status === 422) {
       message = "Revisa los datos ingresados.";
     } else {

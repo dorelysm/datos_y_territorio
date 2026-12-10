@@ -122,11 +122,19 @@ def sesion_actual(request: Request, db: Session = Depends(get_db)) -> tuple[Sesi
 
 
 def usuario_actual(par: tuple[Sesion, Usuario] = Depends(sesion_actual)) -> Usuario:
-    return par[1]
+    """Usuario de la sesión; exige el aviso de privacidad aceptado (NFR-016)."""
+    usuario = par[1]
+    if usuario.aviso_aceptado_en is None:
+        raise HTTPException(
+            status_code=403,
+            detail="Debes aceptar el aviso de privacidad antes de usar el sistema.",
+            headers={"X-Aviso-Pendiente": "1"},
+        )
+    return usuario
 
 
 def requiere_rol(*roles: str):
-    """Dependencia: 401 sin sesión, 403 si el rol no está permitido."""
+    """Dependencia: 401 sin sesión, 403 sin aviso aceptado o si el rol no está permitido."""
 
     def dependencia(usuario: Usuario = Depends(usuario_actual)) -> Usuario:
         if usuario.rol not in roles:
