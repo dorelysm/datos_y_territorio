@@ -59,7 +59,7 @@ def datos_cargados(settings, motor):
     """Esquema limpio + carga de data/processed + un usuario por rol. Devuelve los conteos de la carga."""
     from api.carga import cargar
     from api.db import Base, crear_esquema
-    from api.modelos import Usuario
+    from api.modelos import Usuario, ahora
     from api.seguridad import hashear_clave
 
     if not (PROCESADOS / "hogares_limpios.csv").exists():
@@ -73,7 +73,9 @@ def datos_cargados(settings, motor):
     with fabrica() as db:
         conteos = cargar(db, settings, PROCESADOS, origen="pruebas")
         for rol, nombre in USUARIOS.items():
-            db.add(Usuario(username=nombre, rol=rol, password_hash=hashear_clave(CLAVES[rol])))
+            # Por defecto con el aviso de privacidad aceptado (NFR-016); ver la fixture `sin_aviso`.
+            db.add(Usuario(username=nombre, rol=rol, password_hash=hashear_clave(CLAVES[rol]),
+                           aviso_aceptado_en=ahora()))
         db.commit()
     return conteos
 
@@ -113,3 +115,22 @@ def entrar(cliente_nuevo):
         assert r.status_code == 200, r.text
         return c, r.json()["csrf_token"]
     return _entrar
+
+
+@pytest.fixture
+def sin_aviso(fabrica):
+    """sin_aviso(rol): deja al usuario de ese rol sin aviso aceptado; al terminar lo restablece como aceptado."""
+    from api.modelos import ahora
+    tocados: list[str] = []
+
+    def _poner(rol: str):
+        with fabrica() as db:
+            db.execute(text("UPDATE usuarios SET aviso_aceptado_en=NULL WHERE username=:u"), {"u": USUARIOS[rol]})
+            db.commit()
+        tocados.append(rol)
+    yield _poner
+    with fabrica() as db:
+        for rol in tocados:
+            db.execute(text("UPDATE usuarios SET aviso_aceptado_en=:t WHERE username=:u"),
+                       {"t": ahora(), "u": USUARIOS[rol]})
+        db.commit()

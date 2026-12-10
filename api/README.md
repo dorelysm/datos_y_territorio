@@ -184,6 +184,8 @@ $csrf = @{ "X-CSRF-Token" = $sesion.csrf_token }
 Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/admin/usuarios" -WebSession $web
 ```
 
+Todo endpoint con rol exige que el usuario haya aceptado el aviso de privacidad (`POST /api/auth/aceptar-aviso`); si no, responde 403 con la cabecera `X-Aviso-Pendiente: 1`. `/api/auth/yo`, `/logout` y `/aceptar-aviso` quedan abiertos.
+
 Las peticiones que cambian datos con sesión necesitan `X-CSRF-Token`. El login no lo exige, y `POST /api/campo/visitas` usa `X-Campo-Token` en lugar de sesión.
 
 ## Pruebas

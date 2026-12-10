@@ -30,6 +30,10 @@ async function detalleDe (res) {
 function errorHttp (res, detalle) {
   if (res.status === 401) return new ErrorApi(detalle || 'Usuario o clave incorrectos.')
   if (res.status === 429) return new ErrorApi(detalle || 'Demasiados intentos. Espera unos minutos.')
+  // El proceso principal de Electron usa fetch de Node: no hay CORS, así que se lee la cabecera; el texto del detalle es respaldo.
+  if (res.status === 403 && (res.headers.get('X-Aviso-Pendiente') || /aviso de privacidad/i.test(detalle || ''))) {
+    return new ErrorApi('Acepta el aviso de privacidad una vez en la aplicación web (con tu usuario de técnico) y vuelve a sincronizar.')
+  }
   if (res.status === 403) return new ErrorApi(detalle || 'Tu usuario no tiene permiso para descargar la lista (¿es técnico?).')
   return new ErrorApi(detalle || `La API respondió con el código ${res.status}.`)
 }
