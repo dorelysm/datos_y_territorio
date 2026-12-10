@@ -3,6 +3,8 @@
   src: url("/assets/fonts/artisual-deco-black.otf") format("opentype");
   font-weight: normal;
   font-display: swap;
+  /* Sin dígitos (U+0030-0039): en esta versión dibujan un aviso de licencia; los números usan la fuente de respaldo */
+  unicode-range: U+0020-002F, U+003A-00FF, U+2010-201F, U+2026;
 }
 
 :root {
@@ -1261,6 +1263,13 @@ body.pagina-admin app .contenido {
   letter-spacing: 0.02em;
   line-height: 1.1;
   white-space: nowrap;
+}
+
+/* El 4 dibujado en SVG (la fuente no trae dígitos utilizables) */
+.titulo-404 .cifra {
+  width: auto;
+  height: 0.72em;
+  vertical-align: baseline;
 }
 
 /* Split Text (React Bits) */
