@@ -1,6 +1,6 @@
 // Vista ciudadana sin inicio de sesión (FR-032, FR-033): mapa público, tabla y consulta por dirección o barrio.
 // Solo usa endpoints públicos; nunca pide inmuebles ni eventos.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { MapaCiudadano } from "../components/mapaCiudadano.jsx";
 import { EnlaceAviso, PuertaAviso } from "../components/avisoPrivacidad.jsx";
 import { RegistroCiudadano, useBarrios } from "../components/registroCiudadano.jsx";
@@ -9,15 +9,35 @@ import {
   obtenerPerfilCiudadano,
 } from "../services/api.js";
 
+// La simulación (GSAP, Framer Motion) solo se descarga cuando alguien la abre.
+const FireRiskSimulation = lazy(() =>
+  import("../alerta/FireRiskSimulation.jsx").then((m) => ({ default: m.FireRiskSimulation })));
+const FloodSimulation = lazy(() =>
+  import("../alerta/FloodSimulation.jsx").then((m) => ({ default: m.FloodSimulation })));
+
 const NOMBRE_TIPO = { inundacion: "Inundación", deslizamiento: "Deslizamiento", incendio_forestal: "Incendio forestal" };
 const nombreTipo = (tipo) => NOMBRE_TIPO[tipo] ?? tipo ?? "Sin dato";
 const nombreNivel = (nivel) => (nivel ? nivel.charAt(0).toUpperCase() + nivel.slice(1) : "Sin dato");
+
+// Cada simulación se ofrece solo si la dirección o el barrio consultado registra esa amenaza.
+const ORDEN_NIVEL = ["baja", "media", "alta", "critica", "crítica"];
+const tieneRiesgo = (r, tipo) =>
+  r.tipo_amenaza === tipo || Boolean(r.resumen_barrio?.some((f) => f.tipo_amenaza === tipo));
+// Nivel más alto de esa amenaza en el resultado (dirección o resumen del barrio).
+function nivelDe(r, tipo) {
+  const niveles = [
+    ...(r.tipo_amenaza === tipo ? [r.nivel_amenaza] : []),
+    ...(r.resumen_barrio ?? []).filter((f) => f.tipo_amenaza === tipo).map((f) => f.nivel_amenaza),
+  ].filter(Boolean);
+  return niveles.sort((a, b) => ORDEN_NIVEL.indexOf(b) - ORDEN_NIVEL.indexOf(a))[0];
+}
 
 function Recomendaciones({ lista }) {
   if (!lista?.length) return null;
   return (
     <>
-      <h3>Recomendaciones</h3>
+      {/* Destino del botón final de las simulaciones. */}
+      <h3 id="ciudadano-recomendaciones" tabIndex={-1}>Recomendaciones</h3>
       <ul>
         {lista.map((r, n) => <li key={n}>{r}</li>)}
       </ul>
@@ -198,6 +218,19 @@ export function CiudadanoLayout({ user, onLogout, onUserChange }) {
   const [resultado, setResultado] = useState(null);
   const [error, setError] = useState("");
   const aborto = useRef(null);
+  const [simulando, setSimulando] = useState(false);
+  const [inundando, setInundando] = useState(false);
+
+  // Cierra la simulación y lleva a las recomendaciones completas del resultado.
+  function verRecomendaciones(cerrar) {
+    cerrar(false);
+    // Tras cerrar, la ventana devuelve el foco en el siguiente cuadro; se espera a que termine.
+    setTimeout(() => {
+      const destino = document.getElementById("ciudadano-recomendaciones");
+      destino?.scrollIntoView({ behavior: "smooth", block: "start" });
+      destino?.focus({ preventScroll: true });
+    }, 50);
+  }
 
   async function enviar(event) {
     event.preventDefault();
@@ -257,6 +290,42 @@ export function CiudadanoLayout({ user, onLogout, onUserChange }) {
           {error && <p className="ciudadano-error">{error}</p>}
           {resultado && <Resultado r={resultado} />}
         </div>
+        {resultado && (tieneRiesgo(resultado, "incendio_forestal") || tieneRiesgo(resultado, "inundacion")) && (
+          <p className="ciudadano-simulaciones">
+            {tieneRiesgo(resultado, "incendio_forestal") && (
+              <button type="button" className="boton" onClick={() => setSimulando(true)}>
+                Simulación de incendio
+              </button>
+            )}
+            {tieneRiesgo(resultado, "inundacion") && (
+              <button type="button" className="boton" onClick={() => setInundando(true)}>
+                Simulación de inundación
+              </button>
+            )}
+          </p>
+        )}
+        {simulando && (
+          <Suspense fallback={<p role="status">Cargando simulación…</p>}>
+            <FireRiskSimulation
+              isSimulationActive
+              barrio={resultado?.barrio}
+              recomendaciones={resultado?.recomendaciones}
+              onClose={() => setSimulando(false)}
+              onVerPlan={() => verRecomendaciones(setSimulando)}
+            />
+          </Suspense>
+        )}
+        {inundando && (
+          <Suspense fallback={<p role="status">Cargando simulación…</p>}>
+            <FloodSimulation
+              barrio={resultado?.barrio}
+              nivel={resultado && nivelDe(resultado, "inundacion")}
+              recomendaciones={resultado?.recomendaciones}
+              onClose={() => setInundando(false)}
+              onVerPlan={() => verRecomendaciones(setInundando)}
+            />
+          </Suspense>
+        )}
       </section>
 
       {!user && (
