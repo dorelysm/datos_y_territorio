@@ -323,3 +323,17 @@ def test_plan_seguimiento_inicial(plan):
     assert s["D1"] == "pendiente de concepto técnico"
     assert {v for k, v in s.items() if k != "D1"} == {"identificado"}
     assert len(s) == 11
+
+
+def test_resumen_justificacion_y_poblacion_por_zona(plan):
+    r = plan.attrs["resumen"]
+    assert r["version"] == p.VERSION_RESUMEN
+    for z in r["zonas"]:
+        j, pob = z["justificacion"], z["poblacion"]
+        assert j["prioridad"] == pytest.approx(z["prioridad"])
+        assert j["riesgo_ponderado"] + j["aporte_eventos"] == pytest.approx(j["prioridad"], abs=0.02)
+        assert sum(j["por_nivel"].values()) == z["inmuebles"]
+        assert j["zonas_total"] == len(r["zonas"])
+        assert pob["personas_critico_alto"] <= pob["personas"]
+        assert pob["personas_protegidas"] == z["personas_protegidas"]
+        assert pob["vulnerables_critico_alto"] >= 0
