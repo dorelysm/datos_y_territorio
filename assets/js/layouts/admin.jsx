@@ -1,13 +1,24 @@
-// Panel de analista y administrador: barra superior fina y, debajo, la barra lateral con el mapa.
-// En la barra superior queda la vista actual (hoy solo el mapa) para sumar las demás vistas después.
+// Panel de analista y administrador: barra superior fina con las vistas y, debajo, la vista activa.
+// En la vista Mapa, la barra lateral (capas, filtros, zonas) y el mapa a pantalla completa.
+// El administrador también tiene las vistas Usuarios y Alertas.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SimularAlerta } from "../components/simularAlerta.jsx";
 import { MapaRiesgo } from "../components/mapaRiesgo.jsx";
+import { GestionUsuarios } from "../components/gestionUsuarios.jsx";
 import { PuertaAviso } from "../components/avisoPrivacidad.jsx";
 import { useMovil } from "../components/panelLateral.jsx";
 
 const ROLES = { administrador: "administrador", analista: "analista" };
 
 export function AdminLayout({ user, onLogout, onUserChange }) {
+  const esAdmin = user.rol === "administrador";
+  const vistas = esAdmin
+    ? [{ id: "mapa", nombre: "Mapa" }, { id: "usuarios", nombre: "Usuarios" }, { id: "alertas", nombre: "Alertas" }]
+    : [{ id: "mapa", nombre: "Mapa" }];
+  const [vista, setVista] = useState("mapa");
+  const actual = vistas.some((v) => v.id === vista) ? vista : "mapa";
+  const enMapa = actual === "mapa";
+
   // Cajón de capas y filtros en pantallas angostas; al cerrarlo el foco vuelve al botón que lo abrió.
   const [cajon, setCajon] = useState(false);
   const boton = useRef(null);
@@ -21,19 +32,32 @@ export function AdminLayout({ user, onLogout, onUserChange }) {
     estabaAbierto.current = cajon;
   }, [cajon, movil]);
 
+  // Al salir de la vista Mapa, el cajón se cierra.
+  useEffect(() => {
+    if (!enMapa) setCajon(false);
+  }, [enMapa]);
+
   return (
     <div className="tablero">
       <header className="barra">
         <h1 className="barra-marca">
           <img src="/assets/images/logo.png" alt="Datos y Territorios" />
         </h1>
-        <nav className="barra-vistas" aria-label="Vistas del panel">
+        <nav className={`barra-vistas${vistas.length === 1 ? " barra-vistas-unica" : ""}`} aria-label="Vistas del panel">
           <ul>
-            <li><span aria-current="page">Mapa</span></li>
+            {vistas.map((v) => (
+              <li key={v.id}>
+                {v.id === actual ? (
+                  <span aria-current="page">{v.nombre}</span>
+                ) : (
+                  <button type="button" className="barra-vista" onClick={() => setVista(v.id)}>{v.nombre}</button>
+                )}
+              </li>
+            ))}
           </ul>
         </nav>
         {/* Sin el aviso aceptado no hay panel que abrir. */}
-        {user.aviso_aceptado_en && (
+        {enMapa && user.aviso_aceptado_en && (
           <button ref={boton} type="button" className="barra-cajon" aria-expanded={cajon} aria-controls="panel-lateral"
             onClick={() => cambiarCajon(!cajon)}>
             Capas y filtros
@@ -53,11 +77,19 @@ export function AdminLayout({ user, onLogout, onUserChange }) {
         </details>
       </header>
 
-      <section id="mapa" className="panel-cuerpo" aria-label="Mapa interactivo">
-        <PuertaAviso user={user} onAceptado={onUserChange}>
-          <MapaRiesgo panelMovil={cajon} onPanelMovil={cambiarCajon} />
-        </PuertaAviso>
-      </section>
+      {enMapa ? (
+        <section id="mapa" className="panel-cuerpo" aria-label="Mapa interactivo">
+          <PuertaAviso user={user} onAceptado={onUserChange}>
+            <MapaRiesgo panelMovil={cajon} onPanelMovil={cambiarCajon} />
+          </PuertaAviso>
+        </section>
+      ) : (
+        <section className="panel-vista" aria-label={vistas.find((v) => v.id === actual)?.nombre}>
+          <PuertaAviso user={user} onAceptado={onUserChange}>
+            {actual === "usuarios" ? <GestionUsuarios /> : <SimularAlerta />}
+          </PuertaAviso>
+        </section>
+      )}
     </div>
   );
 }

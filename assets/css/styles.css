@@ -389,6 +389,35 @@ body.pagina-admin app .contenido {
   text-align: center;
 }
 
+/* ----- Vistas que no son el mapa (usuarios, alertas): ocupan el cuerpo y se desplazan por dentro ----- */
+.barra-vista {
+  padding: 0.25rem 0.1rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--beige);
+  font-family: "Artisual Deco", Georgia, serif;
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.barra-vista:hover {
+  border-bottom-color: var(--mostaza);
+}
+
+.barra-vista:focus-visible {
+  outline: 3px solid var(--crema);
+  outline-offset: 2px;
+}
+
+.panel-vista {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 1rem;
+}
+
 /* ----- Cuerpo: barra lateral + mapa ----- */
 .panel-cuerpo {
   display: flex;
@@ -1032,7 +1061,17 @@ body.pagina-admin app .contenido {
     height: 1.6rem;
   }
 
-  .barra-vistas {
+  .barra-vistas ul {
+    gap: 0.5rem;
+  }
+
+  .barra-vistas [aria-current="page"],
+  .barra-vista {
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+  }
+
+  .barra-vistas-unica {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1713,4 +1752,278 @@ body.pagina-ciudadana app .contenido {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--vinotinto);
+}
+
+/* ===== Cuentas de ciudadano y alertas simuladas ===== */
+.ciudadano-registro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-width: 26rem;
+  margin: 0.5rem auto;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--amarillo-claro);
+  color: var(--texto-input);
+  font-size: 0.9375rem;
+}
+
+.ciudadano-registro label {
+  font-weight: 600;
+}
+
+.ciudadano-registro input:not([type="checkbox"]),
+.ciudadano-registro select,
+.ciudadano-simular select {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 2px solid var(--vinotinto);
+  border-radius: 999px;
+  background: #fff8d6;
+  color: var(--texto-input);
+  font: inherit;
+}
+
+.ciudadano-casilla {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.ciudadano-enlace-boton {
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 4px;
+  background: var(--amarillo-claro);
+  color: var(--vinotinto-oscuro);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ciudadano-enlace-boton:focus-visible,
+.ciudadano-registro input:focus-visible,
+.ciudadano-registro select:focus-visible,
+.ciudadano-detalles summary:focus-visible,
+.ciudadano-simular summary:focus-visible {
+  outline: 3px solid var(--vinotinto);
+  outline-offset: 2px;
+}
+
+.ciudadano-detalles summary,
+.ciudadano-simular summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.ciudadano-alertas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.ciudadano-alerta {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--colina);
+  border-radius: 0.5rem;
+  background: var(--beige);
+}
+
+.ciudadano-alerta-nueva {
+  border: 2px solid var(--vinotinto);
+  background: #fff8d6;
+}
+
+.ciudadano-alerta h3 {
+  margin-top: 0;
+}
+
+.ciudadano-insignia {
+  display: inline-block;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--vinotinto);
+  color: var(--amarillo-claro);
+  font-size: 0.75rem;
+  vertical-align: middle;
+}
+
+.ciudadano-fecha {
+  font-size: 0.8125rem;
+  opacity: 0.85;
+}
+
+.ciudadano-simular {
+  flex: none;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--panel);
+  color: var(--texto-input);
+  font-size: 0.875rem;
+}
+
+.ciudadano-simular form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  margin-top: 0.4rem;
+}
+
+.ciudadano-simular select {
+  width: auto;
+  min-width: 9rem;
+}
+
+@media (max-width: 480px) {
+  .ciudadano-registro,
+  .ciudadano-simular select {
+    max-width: 100%;
+    width: 100%;
+  }
+}
+
+/* Gestión de usuarios (administrador) */
+.usuarios-tabs {
+  flex: none;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.usuarios-tabs .boton[aria-pressed="true"] {
+  outline: 2px solid var(--amarillo-claro);
+  outline-offset: 2px;
+  font-weight: 700;
+}
+
+.usuarios {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow: auto;
+  color: var(--texto-input);
+}
+
+.usuarios h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.1rem;
+}
+
+.usuarios-alta,
+.usuarios-lista {
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--panel);
+  font-size: 0.875rem;
+}
+
+.usuarios-alta {
+  display: grid;
+  gap: 0.3rem;
+  grid-template-columns: 1fr;
+}
+
+.usuarios-alta h2,
+.usuarios-nota,
+.usuarios-alta [role] {
+  grid-column: 1 / -1;
+}
+
+.usuarios-alta .boton {
+  justify-self: start;
+  margin-top: 0.3rem;
+}
+
+.usuarios-nota {
+  margin: 0.25rem 0 0;
+}
+
+.usuarios-error {
+  margin: 0.4rem 0;
+  font-weight: 700;
+  color: var(--vinotinto-oscuro);
+}
+
+.usuarios-ok {
+  margin: 0.4rem 0;
+  font-weight: 700;
+}
+
+.usuarios-scroll {
+  overflow: auto;
+  border-radius: 6px;
+  background: var(--beige);
+  padding: 0 0.6rem 0.5rem;
+}
+
+.usuarios-scroll:focus-visible,
+.usuarios-tabs .boton:focus-visible {
+  outline: 2px solid var(--vinotinto);
+  outline-offset: 2px;
+}
+
+.usuarios-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.usuarios-scroll th,
+.usuarios-scroll td {
+  padding: 0.3rem 0.5rem;
+  border-bottom: 1px solid var(--colina);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.usuarios-scroll thead th {
+  position: sticky;
+  top: 0;
+  background: var(--beige);
+}
+
+.usuarios-scroll select,
+.usuarios-clave input {
+  width: auto;
+  min-width: 9rem;
+}
+
+.usuarios-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.usuarios-clave {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.usuarios-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .usuarios-alta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .usuarios-scroll select,
+  .usuarios-clave input {
+    width: 100%;
+  }
 }

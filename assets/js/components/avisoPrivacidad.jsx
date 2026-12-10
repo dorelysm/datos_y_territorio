@@ -28,6 +28,11 @@ export function TextoAviso() {
           La dirección IP de cada consulta se registra para limitar a 20 consultas por hora y para la bitácora de
           auditoría.
         </li>
+        <li>
+          Las cuentas de ciudadano guardan el usuario, la clave cifrada (solo su hash), el barrio, la preferencia de
+          alertas y las alertas simuladas recibidas. No se envía nada por SMS ni por correo: las alertas solo se ven
+          dentro de la aplicación.
+        </li>
         <li>Los mosaicos del mapa se cargan desde OpenStreetMap, que recibe la dirección IP de quien visita.</li>
       </ul>
       <h3>Conservación</h3>

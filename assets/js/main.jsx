@@ -19,6 +19,7 @@ const isKnown = () => knownPaths.includes(location.pathname) && knownHashes.incl
 const isCitizen = () => location.hash.split("?")[0] === "#/ciudadano";
 const isAdmin = (user) => user?.rol === "administrador";
 // Analista y administrador ven el panel con el mapa; el técnico conserva la pantalla de inicio.
+const isCiudadano = (user) => user?.rol === "ciudadano";
 const usesPanel = (user) => user?.rol === "administrador" || user?.rol === "analista";
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -58,7 +59,8 @@ function App() {
 
   const notFound = !isKnown();
   // La vista ciudadana es pública: se muestra con o sin sesión y no depende de /api/auth/yo.
-  const citizen = !notFound && isCitizen();
+  // Quien entra con rol ciudadano siempre ve la vista ciudadana, sea cual sea la dirección.
+  const citizen = !notFound && (isCitizen() || isCiudadano(user));
   const checking = user === undefined && !citizen;
   const route = user ? "#/inicio" : "#/ingreso";
   const viewName = notFound ? "404" : citizen ? "ciudadano" : user ? (usesPanel(user) ? "admin" : "inicio") : "ingreso";
@@ -67,7 +69,10 @@ function App() {
     document.body.classList.toggle("pagina-404", notFound);
     document.body.classList.toggle("pagina-ciudadana", citizen);
     document.body.classList.toggle("pagina-admin", !notFound && !citizen && usesPanel(user));
-    if (!notFound && !citizen && !checking && location.hash !== route) history.replaceState(null, "", route);
+    if (!notFound && !checking) {
+      const target = isCiudadano(user) ? "#/ciudadano" : citizen ? null : route;
+      if (target && location.hash !== target) history.replaceState(null, "", target);
+    }
     // Nada se puede tocar mientras dura la intro o el destello del botón.
     root.inert = loading || starring;
   });
@@ -90,7 +95,7 @@ function App() {
     setNotice("");
     setStarring(false);
     setUser(next);
-    location.hash = "#/inicio";
+    location.hash = isCiudadano(next) ? "#/ciudadano" : "#/inicio";
   }
 
   function startSession(next) {
@@ -122,7 +127,7 @@ function App() {
 
   let view = null;
   if (notFound) view = <NotFoundLayout />;
-  else if (citizen) view = <CiudadanoLayout />;
+  else if (citizen) view = <CiudadanoLayout user={isCiudadano(user) ? user : null} onLogout={endSession} onUserChange={setUser} />;
   else if (checking) view = null;
   else if (usesPanel(user)) view = <AdminLayout user={user} onLogout={endSession} onUserChange={setUser} />;
   else if (user) view = <HomeLayout user={user} onUserChange={setUser} onLogout={endSession} />;

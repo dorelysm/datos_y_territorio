@@ -42,7 +42,7 @@ async function pedir(method, url, data, signal) {
     } else if (response.status === 403) {
       message = typeof body.detail === "string" ? body.detail : "No tienes permiso para esta acción.";
     } else if (response.status === 422) {
-      message = "Revisa los datos ingresados.";
+      message = typeof body.detail === "string" ? body.detail : "Revisa los datos ingresados.";
     } else {
       message = typeof body.detail === "string" ? body.detail : "Ocurrió un error. Intenta de nuevo.";
     }
@@ -98,3 +98,17 @@ export const obtenerInmuebles = (signal) => pedir("GET", "/api/capas/inmuebles.g
 export const obtenerPublicoZonas = (signal) => pedir("GET", "/api/publico/zonas", undefined, signal);
 export const consultarDireccion = (direccion, signal) =>
   pedir("GET", `/api/publico/consulta?direccion=${encodeURIComponent(direccion)}`, undefined, signal);
+export const obtenerPublicoBarrios = (signal) => pedir("GET", "/api/publico/barrios", undefined, signal);
+
+// Cuentas de personas naturales (rol ciudadano) y alertas simuladas (solo dentro de la aplicación).
+export const registrarCiudadano = (datos) => pedir("POST", "/api/auth/registro", datos);
+export const obtenerPerfilCiudadano = (signal) => pedir("GET", "/api/ciudadano/perfil", undefined, signal);
+export const guardarPerfilCiudadano = (datos) => pedir("PUT", "/api/ciudadano/perfil", datos);
+export const obtenerNotificaciones = (signal) => pedir("GET", "/api/ciudadano/notificaciones", undefined, signal);
+export const marcarNotificacionLeida = (id) => pedir("POST", `/api/ciudadano/notificaciones/${id}/leida`);
+export const simularAlerta = (datos) => pedir("POST", "/api/admin/simular-alerta", datos);
+
+// Administración de usuarios (solo administrador)
+export const listarUsuarios = (signal) => pedir("GET", "/api/admin/usuarios", undefined, signal);
+export const crearUsuario = (datos) => pedir("POST", "/api/admin/usuarios", datos);
+export const modificarUsuario = (id, cambios) => pedir("PATCH", `/api/admin/usuarios/${id}`, cambios);
