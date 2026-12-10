@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     # Saltos de proxy de confianza: se usa el X-Forwarded-For del salto n-ésimo desde la derecha.
     TRUSTED_PROXY_HOPS: int = 1
     CORS_ORIGINS: str = ""
+    # Token de servicio del nodo central de campo (texto en claro; la API compara su SHA-256). Vacío = ingesta apagada.
+    CAMPO_INGEST_TOKEN: str = ""
 
     @property
     def es_prod(self) -> bool:
@@ -80,6 +82,8 @@ class Settings(BaseSettings):
                 problemas.append("DATABASE_URL (clave de desarrollo)")
             if any(h in o.lower() for o in self.origenes_cors for h in ("localhost", "127.0.0.1")):
                 problemas.append("CORS_ORIGINS (no puede incluir localhost)")
+            if self.CAMPO_INGEST_TOKEN and len(self.CAMPO_INGEST_TOKEN) < 32:
+                problemas.append("CAMPO_INGEST_TOKEN (mínimo 32 caracteres)")
             if problemas:
                 raise ConfigError("Configuración insegura en producción: " + ", ".join(problemas))
         return self

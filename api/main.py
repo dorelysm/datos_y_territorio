@@ -16,7 +16,7 @@ from api import bitacora
 from api.config import ConfigError, Settings, get_settings
 from api.db import crear_esquema, crear_fabrica, crear_motor
 from api.modelos import Usuario
-from api.rutas import admin, auth, capas, datos, inmuebles, parametros, plan, publico, seguimiento, usuarios, zonas
+from api.rutas import admin, auth, campo, capas, datos, inmuebles, parametros, plan, publico, seguimiento, usuarios, zonas
 from api.seguridad import cifrar, crear_fernet, descifrar, hashear_clave
 
 logger = logging.getLogger(__name__)
@@ -98,6 +98,8 @@ def create_app(settings: Settings | None = None, *, crear_en_arranque: bool = Tr
                            allow_headers=["Content-Type", "X-CSRF-Token"])
     for modulo in (auth, inmuebles, zonas, plan, publico, capas, admin, usuarios, seguimiento, datos, parametros):
         app.include_router(modulo.router)
+    app.include_router(campo.router_asignaciones)
+    app.include_router(campo.router)
     return app
 
 

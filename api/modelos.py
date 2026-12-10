@@ -9,6 +9,7 @@ from sqlalchemy import (
     JSON, BigInteger, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, LargeBinary,
     String, Text, UniqueConstraint,
 )
+from sqlalchemy import Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from api.db import Base
@@ -288,3 +289,36 @@ class IntentoLogin(Base):
     ip: Mapped[str] = mapped_column(String(64))
     fecha: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
     __table_args__ = (Index("ix_intentos_login_clave", "username", "ip", "fecha"),)
+
+
+class Asignacion(Base):
+    """Zona asignada a un técnico (F8): define qué inmuebles ve en su lista de campo."""
+    __tablename__ = "asignaciones"
+    __table_args__ = (UniqueConstraint("usuario_id", "id_zona"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), index=True)
+    id_zona: Mapped[str] = mapped_column(String(20), index=True)
+    creado_en: Mapped[datetime] = _fecha()
+    creado_por: Mapped[int | None] = mapped_column(Integer)
+
+
+class Visita(Base):
+    """Versión de una visita de campo (DR-004). Solo se agrega; la foto no se guarda, solo su huella."""
+    __tablename__ = "visitas"
+    __table_args__ = (UniqueConstraint("id_visita", "version"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id_visita = mapped_column(Uuid, index=True)
+    version: Mapped[int] = mapped_column(Integer)
+    id_inmueble: Mapped[str] = mapped_column(ForeignKey("inmuebles.id_inmueble"), index=True)
+    tecnico: Mapped[str] = mapped_column(String(60))
+    fecha_hora: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    latitud: Mapped[float | None] = mapped_column(Float)
+    longitud: Mapped[float | None] = mapped_column(Float)
+    material_predominante: Mapped[str] = mapped_column(String(60))
+    estado_estructural: Mapped[str] = mapped_column(String(20))
+    tipo_ocupacion: Mapped[str] = mapped_column(String(40))
+    estado_seguimiento: Mapped[str] = mapped_column(String(60))
+    observaciones: Mapped[str | None] = mapped_column(String(1000))
+    tiene_foto: Mapped[bool] = mapped_column(Boolean, default=False)
+    foto_sha256: Mapped[str | None] = mapped_column(String(64))
+    recibido_en: Mapped[datetime] = _fecha()
