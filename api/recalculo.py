@@ -2,7 +2,7 @@
 
 Se llama tras cada carga de datos, de visitas de campo y de cambios de parámetros: reejecuta
 pipeline.modelo, reemplaza resultados_riesgo y quita la marca de «resultados desactualizados».
-El plan de prevención (F2) se recalculará aquí cuando exista.
+Justo después recalcula el plan de prevención (F2, pipeline.plan) con el mismo cerrojo y quita la marca de plan desactualizado.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def recalcular(motivo: str) -> bool:
     from api import bitacora
     from api.config import get_settings
     from api.db import crear_fabrica, crear_motor
-    from pipeline import modelo
+    from pipeline import modelo, plan as plan_f2
 
     settings = get_settings()
     motor = crear_motor(settings)
@@ -50,6 +50,17 @@ def recalcular(motivo: str) -> bool:
                 bitacora.registrar(db, "modelo_recalculo", objeto=motivo,
                                    detalle=f"n={len(df)}; w1={meta['w1_usado']:.3f}; w2={meta['w2_usado']:.3f}")
                 db.commit()
+            try:
+                with fabrica() as db:
+                    plan = plan_f2.calcular_plan(db, settings, df)
+                    plan_f2.guardar_plan(db, plan)
+                    t = plan.attrs["resumen"]["totales"]
+                    bitacora.registrar(db, "plan_recalculo", objeto=motivo,
+                                       detalle=f"grupos={t['grupos']}; criticos {t['criticos_antes']}->{t['criticos_despues']}")
+                    db.commit()
+            except Exception:
+                logger.exception("Falló el recálculo del plan (%s); el plan queda marcado como desactualizado", motivo)
+                raise
         except Exception:
             try:
                 with fabrica() as db:

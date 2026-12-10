@@ -104,3 +104,12 @@ Fuentes internas, guardadas en `docs/riesgos/`; descritas en `docs/modelo.md`.
 - `docs/riesgos/informe.doc`: vulnerabilidad social (proporciones de menores de 5 años, adultos mayores y personas con discapacidad reclasificadas 1 a 5; SISBÉN; tenencia; pesos 0,50 / 0,35 / 0,15).
 - `docs/riesgos/diamante de riesgo.jpeg`: esquema del diamante de riesgo territorial (cuatro rombos: amenaza, física, social y exposición).
 - `idea.md` sección 4: fórmula Riesgo = A x (w1 VF + w2 VS) x E, vulnerabilidad física, exposición, estimación de w1 y w2 y niveles.
+
+## Plan de prevención (F2)
+
+Método descrito en `docs/plan.md`; código en `pipeline/plan.py`.
+
+- `idea.md` sección 5: reglas de medida, efectos supuestos, estado de seguimiento, orden de intervención, meta de reducción y costeo.
+- `data/raw/costos_referencia.csv`: costos unitarios de referencia (reubicación, mejoramiento, muro y drenaje de ladera, canalización, limpieza de cauce, franja cortafuego, visita técnica). Son valores del reto, no cotizaciones.
+- [Bogotá: qué es el Programa de Reasentamientos](https://bogota.gov.co/mi-ciudad/habitat/que-es-el-programa-de-reasentamientos-de-la-alcaldia-de-bogota): modelo del concepto técnico previo a reubicar (IDIGER y Caja de la Vivienda Popular), citado en `idea.md`; por eso Reubicar se propone como «pendiente de concepto técnico».
+- Los factores de reducción de amenaza (× 0,6 y × 0,5), los umbrales de las reglas (pendiente 45 %, cauce 30 m, 5 inmuebles o 20 % de la zona) y las longitudes estimadas son supuestos del equipo de `idea.md`, no valores de una norma.
