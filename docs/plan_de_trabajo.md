@@ -14,9 +14,9 @@ Este plan reúne todo lo necesario para terminar "Datos y territorio" en los dos
 | F3 Base de datos y API | Guardar datos, exponer la API y controlar el acceso por rol | 13 | 13/13 hechas |
 | F4 Interfaz web | Mapa, listas, fichas, vista ciudadana y accesibilidad | 11 | 0/11 hechas |
 | F5 Despliegue | Publicar en Railway con HTTPS y secretos fuera del repositorio | 4 | 0/4 hechas |
-| F6 IA con QVAC (Atlas) | Asistente con herramientas, ficha familiar y pruebas | 7 | 1/7 hechas |
+| F6 IA con QVAC (Atlas) | Asistente con herramientas, ficha familiar y pruebas | 7 | 0/7 hechas |
 | F7 Bonus Territorios | Alerta por lluvia, notificaciones, ficha imprimible y datos externos | 6 | 0/6 hechas |
-| F8 App de campo con Pears | Visitas sin conexión, sincronización P2P y distribución | 7 | 1/7 hechas |
+| F8 App de campo con Pears | Visitas sin conexión, sincronización P2P y distribución | 7 | 0/7 hechas |
 | F9 Entregables y cierre | README, diagramas, documento de integración, pitch y repositorio | 7 | 1/7 hechas |
 | **Total** | | **77** | **18/77 hechas** |
 
