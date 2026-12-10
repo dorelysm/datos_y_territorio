@@ -14,7 +14,7 @@ export function FiltrosEventos({ grupos, anios, filtro, visibles, total, onChang
 
   return (
     <fieldset className="mapa-filtros">
-      <legend>Filtrar eventos</legend>
+      <legend className="solo-lector">Filtrar eventos</legend>
       <div className="mapa-filtros-botones">
         <button type="button" className="boton" onClick={() => marcarTodos(true)}>Todos</button>
         <button type="button" className="boton" onClick={() => marcarTodos(false)}>Ninguno</button>
