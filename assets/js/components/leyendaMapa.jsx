@@ -24,6 +24,31 @@ function ComoLeerDiamante() {
           </ul>
         </div>
       </div>
+      <details className="leyenda-calculo">
+        <summary>Cómo se calcula</summary>
+        <p className="leyenda-diamante-nota">
+          El diamante de una zona es el promedio de sus inmuebles. Cada componente va de 0 a 100:
+        </p>
+        <dl className="leyenda-calculo-lista">
+          <dt>Amenaza</dt>
+          <dd>40 % nivel de amenaza del sitio (baja 25, media 60, alta 100), 30 % frecuencia de eventos de la zona
+            por año y 30 % intensidad de esos eventos (viviendas y personas afectadas).</dd>
+          <dt>Física</dt>
+          <dd>Material (25 %), estado estructural (25 %), ocupación informal (15 %), eventos previos en el inmueble
+            (15 %), falta de alcantarillado o muro de contención (10 %) y construcción nueva sin visita (10 %).</dd>
+          <dt>Social</dt>
+          <dd>Por hogar: menores de 5 años, adultos mayores y personas con discapacidad (50 %), grupo SISBÉN (35 %)
+            y tenencia de la vivienda (15 %). Se promedia según las personas de cada hogar.</dd>
+          <dt>Exposición</dt>
+          <dd>Crece con las personas que viven en el inmueble (hasta 8). Sin habitantes vale 0, o 0,2 si es
+            comercio o institución.</dd>
+        </dl>
+        <p className="leyenda-diamante-nota">
+          Puntaje de riesgo = amenaza × (peso físico × física + peso social × social) × exposición. Los pesos se
+          estiman con los eventos registrados; los niveles crítico, alto, medio y bajo se fijan con la distribución
+          de los puntajes. Detalle en docs/modelo.md.
+        </p>
+      </details>
     </details>
   );
 }

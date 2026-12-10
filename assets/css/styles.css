@@ -2167,3 +2167,22 @@ body.pagina-ciudadana app .contenido {
 .leyenda-diamante-nota {
   max-width: 15rem;
 }
+
+.leyenda-calculo > summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.leyenda-calculo .leyenda-diamante-nota,
+.leyenda-calculo-lista {
+  max-width: 24rem;
+}
+
+.leyenda-calculo-lista dt {
+  font-weight: 700;
+  margin-top: 0.3rem;
+}
+
+.leyenda-calculo-lista dd {
+  margin: 0 0 0 0.5rem;
+}
