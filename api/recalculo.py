@@ -45,7 +45,7 @@ def recalcular(motivo: str) -> bool:
         try:
             with fabrica() as db:
                 df = modelo.calcular(db, settings, ligero=True)
-                modelo.guardar(db, df)
+                modelo.guardar(db, df, directorio=None)  # solo la base: en el servidor no hay disco escribible
                 meta = df.attrs["meta"]
                 bitacora.registrar(db, "modelo_recalculo", objeto=motivo,
                                    detalle=f"n={len(df)}; w1={meta['w1_usado']:.3f}; w2={meta['w2_usado']:.3f}")
@@ -53,7 +53,7 @@ def recalcular(motivo: str) -> bool:
             try:
                 with fabrica() as db:
                     plan = plan_f2.calcular_plan(db, settings, df)
-                    plan_f2.guardar_plan(db, plan)
+                    plan_f2.guardar_plan(db, plan, directorio=None)
                     t = plan.attrs["resumen"]["totales"]
                     bitacora.registrar(db, "plan_recalculo", objeto=motivo,
                                        detalle=f"grupos={t['grupos']}; criticos {t['criticos_antes']}->{t['criticos_despues']}")
