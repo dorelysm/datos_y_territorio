@@ -1,0 +1,4 @@
+out/
+node_modules/
+# El .gitignore de la raíz ignora «build/»; aquí build/ trae los íconos y el manifiesto del empaquetado.
+!build/

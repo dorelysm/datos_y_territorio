@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Visitas de campo</title>
+    <link rel="stylesheet" href="estilos.css" />
+  </head>
+  <body>
+    <a class="saltar" href="#principal">Saltar al contenido</a>
+    <header class="barra">
+      <h1>Visitas de campo</h1>
+      <div class="estado" role="status" aria-live="polite">
+        <span id="conexion" class="insignia">Sin conexión con otros equipos</span>
+        <span id="pendientes" class="insignia aviso" hidden></span>
+      </div>
+      <nav id="nav" aria-label="Secciones" hidden>
+        <button type="button" data-vista="lista">Visitas</button>
+        <button type="button" data-vista="emparejar">Emparejar</button>
+        <button type="button" data-vista="ajustes">Ajustes</button>
+      </nav>
+    </header>
+
+    <main id="principal" tabindex="-1">
+      <p id="mensaje" class="mensaje" role="status" aria-live="polite" hidden></p>
+
+      <section id="v-cargando" class="vista"><p>Iniciando…</p></section>
+
+      <section id="v-crear" class="vista" hidden aria-labelledby="t-crear">
+        <h2 id="t-crear">Crea tu frase de paso</h2>
+        <p>
+          La frase protege los datos de este equipo. No se puede recuperar: si la olvidas, tendrás que emparejar de
+          nuevo. Debe tener al menos 12 caracteres.
+        </p>
+        <form id="f-crear" autocomplete="off" novalidate>
+          <div class="campo">
+            <label for="crear-frase">Frase de paso</label>
+            <input id="crear-frase" type="password" minlength="12" required aria-describedby="err-crear-frase" autocomplete="new-password" />
+            <p id="err-crear-frase" class="error" role="alert"></p>
+          </div>
+          <div class="campo">
+            <label for="crear-conf">Repite la frase de paso</label>
+            <input id="crear-conf" type="password" required aria-describedby="err-crear-conf" autocomplete="new-password" />
+            <p id="err-crear-conf" class="error" role="alert"></p>
+          </div>
+          <label class="casilla"><input type="checkbox" id="crear-ver" /> Mostrar la frase</label>
+          <button type="submit" class="primario">Crear y continuar</button>
+        </form>
+      </section>
+
+      <section id="v-desbloquear" class="vista" hidden aria-labelledby="t-desb">
+        <h2 id="t-desb">Desbloquear</h2>
+        <form id="f-desbloquear" autocomplete="off" novalidate>
+          <div class="campo">
+            <label for="desb-frase">Frase de paso</label>
+            <input id="desb-frase" type="password" required aria-describedby="err-desb-frase" autocomplete="current-password" />
+            <p id="err-desb-frase" class="error" role="alert"></p>
+          </div>
+          <label class="casilla"><input type="checkbox" id="desb-ver" /> Mostrar la frase</label>
+          <button type="submit" class="primario">Desbloquear</button>
+          <p class="nota">Desbloquear puede tardar unos segundos.</p>
+        </form>
+      </section>
+
+      <section id="v-emparejar" class="vista" hidden aria-labelledby="t-emp">
+        <h2 id="t-emp">Emparejamiento</h2>
+        <p id="emp-estado"></p>
+        <form id="f-emparejar" novalidate>
+          <div class="campo">
+            <label for="emp-invitacion">Invitación (texto que te entregó la persona administradora)</label>
+            <textarea id="emp-invitacion" rows="3" spellcheck="false" aria-describedby="err-emp"></textarea>
+            <p id="err-emp" class="error" role="alert"></p>
+          </div>
+          <button type="submit" class="primario" id="emp-boton">Emparejar</button>
+        </form>
+      </section>
+
+      <section id="v-lista" class="vista" hidden aria-labelledby="t-lista">
+        <h2 id="t-lista">Lista de visitas</h2>
+        <div class="acciones">
+          <button type="button" id="b-actualizar" class="primario">Actualizar lista</button>
+          <span id="lista-info" class="nota"></span>
+        </div>
+        <form id="f-api" class="panel" hidden autocomplete="off" novalidate>
+          <h3>Iniciar sesión para descargar la lista</h3>
+          <p class="nota">Solo se usa para esta descarga; no se guarda. API: <span id="api-url"></span></p>
+          <div class="campo">
+            <label for="api-usuario">Usuario</label>
+            <input id="api-usuario" type="text" required autocomplete="off" />
+          </div>
+          <div class="campo">
+            <label for="api-clave">Clave</label>
+            <input id="api-clave" type="password" required autocomplete="off" />
+          </div>
+          <p id="err-api" class="error" role="alert"></p>
+          <div class="acciones">
+            <button type="submit" class="primario" id="api-enviar">Descargar</button>
+            <button type="button" id="api-cancelar">Cancelar</button>
+          </div>
+        </form>
+        <ol id="lista" class="inmuebles" aria-label="Inmuebles por visitar"></ol>
+      </section>
+
+      <section id="v-visita" class="vista" hidden aria-labelledby="t-visita">
+        <h2 id="t-visita">Visita</h2>
+        <p id="visita-inmueble"></p>
+        <div id="resumen-errores" class="error-resumen" role="alert" tabindex="-1" hidden></div>
+        <form id="f-visita" novalidate>
+          <div class="campo">
+            <label for="v-material">Material predominante</label>
+            <select id="v-material" aria-describedby="err-material_predominante"></select>
+            <p id="err-material_predominante" class="error"></p>
+          </div>
+          <div class="campo">
+            <label for="v-estado">Estado estructural</label>
+            <select id="v-estado" aria-describedby="err-estado_estructural"></select>
+            <p id="err-estado_estructural" class="error"></p>
+          </div>
+          <div class="campo">
+            <label for="v-ocupacion">Ocupación</label>
+            <select id="v-ocupacion" aria-describedby="err-tipo_ocupacion"></select>
+            <p id="err-tipo_ocupacion" class="error"></p>
+          </div>
+          <div class="campo">
+            <label for="v-seguimiento">Estado de seguimiento</label>
+            <select id="v-seguimiento" aria-describedby="err-estado_seguimiento"></select>
+            <p id="err-estado_seguimiento" class="error"></p>
+          </div>
+          <fieldset>
+            <legend>Ubicación (GPS)</legend>
+            <div class="fila">
+              <div class="campo">
+                <label for="v-lat">Latitud</label>
+                <input id="v-lat" type="text" inputmode="decimal" aria-describedby="err-latitud" />
+                <p id="err-latitud" class="error"></p>
+              </div>
+              <div class="campo">
+                <label for="v-lon">Longitud</label>
+                <input id="v-lon" type="text" inputmode="decimal" aria-describedby="err-longitud" />
+                <p id="err-longitud" class="error"></p>
+              </div>
+            </div>
+            <button type="button" id="b-gps">Usar mi ubicación</button>
+            <p id="gps-info" class="nota" role="status" aria-live="polite"></p>
+          </fieldset>
+          <div class="campo">
+            <label for="v-foto">Foto (opcional; se reduce a 300 KB)</label>
+            <input id="v-foto" type="file" accept="image/*" aria-describedby="err-foto" />
+            <p id="err-foto" class="error"></p>
+            <img id="foto-vista" alt="Foto de la visita" hidden />
+            <button type="button" id="b-quitar-foto" hidden>Quitar foto</button>
+          </div>
+          <div class="campo">
+            <label for="v-obs">Observaciones (máximo 1000 caracteres)</label>
+            <textarea id="v-obs" rows="4" maxlength="1000" aria-describedby="err-observaciones obs-cuenta"></textarea>
+            <p id="obs-cuenta" class="nota"></p>
+            <p id="err-observaciones" class="error"></p>
+          </div>
+          <div class="acciones">
+            <button type="submit" class="primario" id="v-guardar">Guardar visita</button>
+            <button type="button" id="v-cancelar">Volver a la lista</button>
+          </div>
+        </form>
+        <section id="historial" hidden aria-labelledby="t-hist">
+          <h3 id="t-hist">Historial de versiones</h3>
+          <ol id="historial-lista"></ol>
+        </section>
+      </section>
+
+      <section id="v-ajustes" class="vista" hidden aria-labelledby="t-aj">
+        <h2 id="t-aj">Ajustes</h2>
+        <form id="f-ajustes" novalidate>
+          <div class="campo">
+            <label for="aj-url">Dirección de la API (CAMPO_URL_API)</label>
+            <input id="aj-url" type="url" inputmode="url" spellcheck="false" aria-describedby="err-aj-url" />
+            <p id="err-aj-url" class="error" role="alert"></p>
+          </div>
+          <div class="campo">
+            <label for="aj-tecnico">Nombre del técnico (aparece en cada visita)</label>
+            <input id="aj-tecnico" type="text" maxlength="60" autocomplete="off" />
+          </div>
+          <button type="submit" class="primario">Guardar ajustes</button>
+        </form>
+        <p class="nota">Versión de la app: <span id="aj-version"></span></p>
+      </section>
+    </main>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
