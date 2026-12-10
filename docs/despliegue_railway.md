@@ -33,25 +33,36 @@ secretos ausentes o débiles (ver `api/config.py`); el error aparece en los logs
 
 ## 3. Cargar los datos (una sola vez)
 
-La imagen no incluye `data/`. Los datos se cargan desde tu máquina contra la base de Railway:
+La imagen no incluye `data/`. Los datos se cargan por HTTPS desde el panel de administración
+(`POST /api/admin/datos`): la API valida los archivos, corre la limpieza y carga la base en una sola
+transacción. Así la base de datos nunca se expone a internet (CR-001).
 
-1. En el servicio Postgres de Railway copia la **URL pública** (`DATABASE_PUBLIC_URL`, host `*.proxy.rlwy.net`).
-2. En tu máquina, con `data/processed/` ya generado (`python -m pipeline.limpieza`), ejecuta con la URL
-   y la **misma** `DATA_ENCRYPTION_KEY` del servicio web (en PowerShell):
+> [!IMPORTANT]
+> No actives la URL pública de Postgres (`DATABASE_PUBLIC_URL`, proxy TCP `*.proxy.rlwy.net`) para cargar
+> datos. Si ya la activaste, elimínala en el servicio Postgres > Settings > Networking.
+
+Mientras la interfaz no tenga la pantalla de carga, hazlo con `curl.exe` desde PowerShell, en la raíz del
+repositorio. Envía los 7 archivos de `data/raw` en la misma carga, porque en producción no hay archivos
+previos que completen los que falten:
 
 ```powershell
-$env:DATABASE_URL = "<URL pública de Postgres>"
-$env:DATA_ENCRYPTION_KEY = "<la misma clave del servicio web>"
-.venv\Scripts\python -m api.carga
+$dominio = "https://<dominio>"
+$clave = Read-Host "Clave de ADMIN_PASSWORD" -AsSecureString
+$plano = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($clave))
+$sesion = @{ username = "admin"; password = $plano } | ConvertTo-Json -Compress |
+  curl.exe -s -c cookies.txt -H "Content-Type: application/json" --data-binary "@-" "$dominio/api/auth/login" |
+  ConvertFrom-Json
+$plano = $null
+$archivos = "inmuebles.csv","hogares.csv","eventos_historicos.csv","estaciones_lluvia.csv",
+  "lluvia_horaria_sep2026.csv","costos_referencia.csv","zonas_amenaza.geojson"
+$campos = $archivos | ForEach-Object { "-F"; "archivos=@data/raw/$_" }
+curl.exe -s -b cookies.txt -H "X-CSRF-Token: $($sesion.csrf_token)" @campos "$dominio/api/admin/datos"
+curl.exe -s -b cookies.txt -X POST -H "X-CSRF-Token: $($sesion.csrf_token)" "$dominio/api/auth/logout"
+Remove-Item cookies.txt
 ```
 
-   En Git Bash: `DATABASE_URL=... DATA_ENCRYPTION_KEY=... .venv/Scripts/python -m api.carga`.
-   La carga es repetible y transaccional. No pongas estos valores en `.env` si ese archivo apunta a tu base local.
-3. Cierra la terminal o borra las variables al terminar.
-
-Después, la carga también puede hacerse desde el panel de administración (`POST /api/admin/datos`). Esa
-ruta usa pandas y geopandas, que sí están en la imagen; como `data/raw` no está en la imagen, en
-producción hay que enviar todos los archivos requeridos en la misma carga.
+Cambia `admin` si definiste otro `ADMIN_USERNAME`. La respuesta trae los conteos de la carga; un 422
+indica el archivo y la columna con problemas. La carga es repetible: puedes volver a ejecutarla.
 
 ## 4. Verificación
 
