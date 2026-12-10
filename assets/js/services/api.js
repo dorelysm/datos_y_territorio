@@ -107,3 +107,8 @@ export const guardarPerfilCiudadano = (datos) => pedir("PUT", "/api/ciudadano/pe
 export const obtenerNotificaciones = (signal) => pedir("GET", "/api/ciudadano/notificaciones", undefined, signal);
 export const marcarNotificacionLeida = (id) => pedir("POST", `/api/ciudadano/notificaciones/${id}/leida`);
 export const simularAlerta = (datos) => pedir("POST", "/api/admin/simular-alerta", datos);
+
+// Administración de usuarios (solo administrador)
+export const listarUsuarios = (signal) => pedir("GET", "/api/admin/usuarios", undefined, signal);
+export const crearUsuario = (datos) => pedir("POST", "/api/admin/usuarios", datos);
+export const modificarUsuario = (id, cambios) => pedir("PATCH", `/api/admin/usuarios/${id}`, cambios);
