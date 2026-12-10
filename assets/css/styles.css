@@ -2740,3 +2740,157 @@ legend {
   gap: 0.75rem;
   margin-top: 0.75rem;
 }
+
+/* ===== Atlas: asistente del analista ===== */
+.atlas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 60rem;
+  margin: 0 auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.atlas-encabezado {
+  color: var(--amarillo-claro);
+}
+
+.atlas-encabezado h2 {
+  margin: 0;
+}
+
+.atlas-encabezado p {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+}
+
+.atlas-conversacion {
+  flex: 1;
+  min-height: 12rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: var(--amarillo-claro);
+}
+
+.atlas-mensaje {
+  margin: 0;
+  max-width: 85%;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  line-height: 1.45;
+}
+
+.atlas-pregunta {
+  align-self: flex-end;
+  background: var(--vinotinto);
+  color: #fff;
+}
+
+.atlas-respuesta {
+  align-self: flex-start;
+  background: #fff;
+  color: var(--vinotinto-oscuro);
+}
+
+.atlas-texto {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.atlas-error {
+  align-self: flex-start;
+  background: #fde2e2;
+  color: #7a1010;
+}
+
+.atlas-pensando {
+  align-self: flex-start;
+  font-style: italic;
+}
+
+.atlas-meta {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+.atlas-herramientas {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.atlas-herramientas summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.atlas-herramientas ol {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.atlas-herramientas pre {
+  max-height: 14rem;
+  overflow: auto;
+  margin: 0.25rem 0 0.5rem;
+  padding: 0.5rem;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.05);
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.atlas-sugerencias ul {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.atlas-sugerencia,
+.atlas-limpiar {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--vinotinto);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--vinotinto-oscuro);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.atlas-sugerencia:focus-visible,
+.atlas-limpiar:focus-visible,
+.atlas-formulario textarea:focus-visible {
+  outline: 3px solid var(--vinotinto);
+  outline-offset: 2px;
+}
+
+.atlas-formulario textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--vinotinto);
+  font: inherit;
+  resize: vertical;
+}
+
+.atlas-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+}
+
+.atlas-acciones .atlas-meta {
+  margin-right: auto;
+}
