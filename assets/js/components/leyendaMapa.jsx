@@ -1,8 +1,57 @@
 // Leyenda flotante sobre el mapa: solo muestra las capas que están activas y se puede plegar.
+import { DiamanteRiesgo, NIVELES_DIAMANTE } from "./diamanteRiesgo.jsx";
 import {
   CAPA_CAUCES, CAPA_CONCENTRACION, CAPA_EVENTOS, CAPA_INMUEBLES, CAPA_ZONAS,
   COLOR_ESTADO, COLOR_ESTADO_OTRO, COLOR_FAMILIA, COLOR_NIVEL, COLOR_NIVEL_OTRO, COLOR_TIPO, nombreTipo,
 } from "./mapaComun.js";
+
+// Explicación plegable del diamante de riesgo (con la capa de zonas: el diamante es el promedio de cada zona).
+function ComoLeerDiamante() {
+  return (
+    <details className="leyenda-diamante">
+      <summary>Cómo leer el diamante</summary>
+      <div className="leyenda-diamante-cuerpo">
+        <DiamanteRiesgo size="sm" amenaza={72} fisica={45} social={25} exposicion={90} titulo="Ejemplo" />
+        <div>
+          <p className="leyenda-diamante-nota">
+            Arriba, amenaza; a la izquierda, vulnerabilidad física del inmueble; a la derecha, vulnerabilidad social
+            de las personas; abajo, exposición. Cada rombo muestra su valor de 0 a 100.
+          </p>
+          <ul>
+            {NIVELES_DIAMANTE.map((n) => (
+              <li key={n.id}><span className="muestra-nivel" style={{ background: n.fondo }} aria-hidden="true" />{n.nombre} ({n.rango})</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <details className="leyenda-calculo">
+        <summary>Cómo se calcula</summary>
+        <p className="leyenda-diamante-nota">
+          El diamante de una zona es el promedio de sus inmuebles. Cada componente va de 0 a 100:
+        </p>
+        <dl className="leyenda-calculo-lista">
+          <dt>Amenaza</dt>
+          <dd>40 % nivel de amenaza del sitio (baja 25, media 60, alta 100), 30 % frecuencia de eventos de la zona
+            por año y 30 % intensidad de esos eventos (viviendas y personas afectadas).</dd>
+          <dt>Física</dt>
+          <dd>Material (25 %), estado estructural (25 %), ocupación informal (15 %), eventos previos en el inmueble
+            (15 %), falta de alcantarillado o muro de contención (10 %) y construcción nueva sin visita (10 %).</dd>
+          <dt>Social</dt>
+          <dd>Por hogar: menores de 5 años, adultos mayores y personas con discapacidad (50 %), grupo SISBÉN (35 %)
+            y tenencia de la vivienda (15 %). Se promedia según las personas de cada hogar.</dd>
+          <dt>Exposición</dt>
+          <dd>Crece con las personas que viven en el inmueble (hasta 8). Sin habitantes vale 0, o 0,2 si es
+            comercio o institución.</dd>
+        </dl>
+        <p className="leyenda-diamante-nota">
+          Puntaje de riesgo = amenaza × (peso físico × física + peso social × social) × exposición. Los pesos se
+          estiman con los eventos registrados; los niveles crítico, alto, medio y bajo se fijan con la distribución
+          de los puntajes. Detalle en docs/modelo.md.
+        </p>
+      </details>
+    </details>
+  );
+}
 
 // El estado abierto/cerrado lo lleva el mapa (se cierra solo al abrir un popup).
 export function LeyendaMapa({ activas, clases, abierta, onAlternar }) {
@@ -31,6 +80,9 @@ export function LeyendaMapa({ activas, clases, abierta, onAlternar }) {
                 <li><span className="muestra linea" style={{ borderTopColor: COLOR_TIPO.inundacion }} aria-hidden="true" />Inundación (continuo)</li>
                 <li><span className="muestra linea" style={{ borderTopColor: COLOR_TIPO.deslizamiento, borderTopStyle: "dashed" }} aria-hidden="true" />Deslizamiento (rayas)</li>
                 <li><span className="muestra linea" style={{ borderTopColor: COLOR_TIPO.incendio_forestal, borderTopStyle: "dotted" }} aria-hidden="true" />Incendio forestal (puntos)</li>
+              </ul>
+              <ul>
+                <li><ComoLeerDiamante /></li>
               </ul>
             </>
           )}
