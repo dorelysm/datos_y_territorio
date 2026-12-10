@@ -1306,3 +1306,136 @@ body.pagina-ciudadana app .contenido {
   text-transform: uppercase;
   color: var(--vinotinto);
 }
+
+/* ===== Cuentas de ciudadano y alertas simuladas ===== */
+.ciudadano-registro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-width: 26rem;
+  margin: 0.5rem auto;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--amarillo-claro);
+  color: var(--texto-input);
+  font-size: 0.9375rem;
+}
+
+.ciudadano-registro label {
+  font-weight: 600;
+}
+
+.ciudadano-registro input:not([type="checkbox"]),
+.ciudadano-registro select,
+.ciudadano-simular select {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 2px solid var(--vinotinto);
+  border-radius: 999px;
+  background: #fff8d6;
+  color: var(--texto-input);
+  font: inherit;
+}
+
+.ciudadano-casilla {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.ciudadano-enlace-boton {
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 4px;
+  background: var(--amarillo-claro);
+  color: var(--vinotinto-oscuro);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ciudadano-enlace-boton:focus-visible,
+.ciudadano-registro input:focus-visible,
+.ciudadano-registro select:focus-visible,
+.ciudadano-detalles summary:focus-visible,
+.ciudadano-simular summary:focus-visible {
+  outline: 3px solid var(--vinotinto);
+  outline-offset: 2px;
+}
+
+.ciudadano-detalles summary,
+.ciudadano-simular summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.ciudadano-alertas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.ciudadano-alerta {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--colina);
+  border-radius: 0.5rem;
+  background: var(--beige);
+}
+
+.ciudadano-alerta-nueva {
+  border: 2px solid var(--vinotinto);
+  background: #fff8d6;
+}
+
+.ciudadano-alerta h3 {
+  margin-top: 0;
+}
+
+.ciudadano-insignia {
+  display: inline-block;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--vinotinto);
+  color: var(--amarillo-claro);
+  font-size: 0.75rem;
+  vertical-align: middle;
+}
+
+.ciudadano-fecha {
+  font-size: 0.8125rem;
+  opacity: 0.85;
+}
+
+.ciudadano-simular {
+  flex: none;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--panel);
+  color: var(--texto-input);
+  font-size: 0.875rem;
+}
+
+.ciudadano-simular form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  margin-top: 0.4rem;
+}
+
+.ciudadano-simular select {
+  width: auto;
+  min-width: 9rem;
+}
+
+@media (max-width: 480px) {
+  .ciudadano-registro,
+  .ciudadano-simular select {
+    max-width: 100%;
+    width: 100%;
+  }
+}

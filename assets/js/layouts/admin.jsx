@@ -1,5 +1,6 @@
 // Panel de analista y administrador: cabecera, mapa interactivo y Edificio García.
 // Las herramientas de administración llegan después.
+import { SimularAlerta } from "../components/simularAlerta.jsx";
 import { MapaRiesgo } from "../components/mapaRiesgo.jsx";
 import { PuertaAviso } from "../components/avisoPrivacidad.jsx";
 
@@ -33,6 +34,12 @@ export function AdminLayout({ user, onLogout, onUserChange }) {
           <MapaRiesgo />
         </PuertaAviso>
       </section>
+
+      {user.rol === "administrador" && (
+        <PuertaAviso user={user} onAceptado={onUserChange}>
+          <SimularAlerta />
+        </PuertaAviso>
+      )}
 
       <img className="tablero-edificio" src="/assets/images/edificio-garcia.png" alt="" />
 

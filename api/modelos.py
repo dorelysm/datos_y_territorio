@@ -14,7 +14,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from api.db import Base
 
-ROLES = ("administrador", "analista", "tecnico")
+ROLES = ("administrador", "analista", "tecnico", "ciudadano")
 
 
 def ahora() -> datetime:
@@ -242,6 +242,39 @@ class ConsultaDireccion(Base):
     ip: Mapped[str] = mapped_column(String(64))
     fecha: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
     __table_args__ = (Index("ix_consultas_ip_fecha", "ip", "fecha"),)
+
+
+class PerfilCiudadano(Base):
+    """Preferencias de una persona natural con cuenta de rol ciudadano."""
+    __tablename__ = "perfiles_ciudadano"
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), primary_key=True)
+    barrio: Mapped[str | None] = mapped_column(String(100))
+    acepta_notificaciones: Mapped[bool] = mapped_column(Boolean, default=True)
+    creado_en: Mapped[datetime] = _fecha()
+
+
+class NotificacionCiudadana(Base):
+    """Alerta simulada: solo se muestra dentro de la aplicación, nunca se envía por otro canal."""
+    __tablename__ = "notificaciones_ciudadanas"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), index=True)
+    creada_en: Mapped[datetime] = _fecha()
+    barrio: Mapped[str | None] = mapped_column(String(100))
+    tipo_amenaza: Mapped[str | None] = mapped_column(String(40))
+    nivel_amenaza: Mapped[str | None] = mapped_column(String(20))
+    titulo: Mapped[str] = mapped_column(String(200))
+    mensaje: Mapped[str] = mapped_column(Text)
+    simulada: Mapped[bool] = mapped_column(Boolean, default=True)
+    leida_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class RegistroCiudadano(Base):
+    """Un registro por cuenta creada, para limitar los registros por IP."""
+    __tablename__ = "registros_ciudadano"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    ip: Mapped[str] = mapped_column(String(64))
+    fecha: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+    __table_args__ = (Index("ix_registros_ciudadano_ip_fecha", "ip", "fecha"),)
 
 
 class Seguimiento(Base):

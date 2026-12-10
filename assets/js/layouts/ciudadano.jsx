@@ -1,9 +1,13 @@
 // Vista ciudadana sin inicio de sesión (FR-032, FR-033): mapa público, tabla y consulta por dirección o barrio.
 // Solo usa endpoints públicos; nunca pide inmuebles ni eventos.
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MapaCiudadano } from "../components/mapaCiudadano.jsx";
-import { EnlaceAviso } from "../components/avisoPrivacidad.jsx";
-import { consultarDireccion } from "../services/api.js";
+import { EnlaceAviso, PuertaAviso } from "../components/avisoPrivacidad.jsx";
+import { RegistroCiudadano, useBarrios } from "../components/registroCiudadano.jsx";
+import {
+  consultarDireccion, guardarPerfilCiudadano, marcarNotificacionLeida, obtenerNotificaciones,
+  obtenerPerfilCiudadano,
+} from "../services/api.js";
 
 const NOMBRE_TIPO = { inundacion: "Inundación", deslizamiento: "Deslizamiento", incendio_forestal: "Incendio forestal" };
 const nombreTipo = (tipo) => NOMBRE_TIPO[tipo] ?? tipo ?? "Sin dato";
@@ -75,7 +79,121 @@ function Resultado({ r }) {
   );
 }
 
-export function CiudadanoLayout() {
+const fechaLarga = (iso) => new Date(iso).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" });
+
+// Alertas simuladas del ciudadano: se actualizan al abrir, cada 60 s y con el botón.
+function MisAlertas() {
+  const [lista, setLista] = useState(null);
+  const [error, setError] = useState("");
+  const cargar = useCallback(async (signal) => {
+    try {
+      setLista(await obtenerNotificaciones(signal));
+      setError("");
+    } catch (problem) {
+      if (problem?.name !== "AbortError") setError(problem.message);
+    }
+  }, []);
+  useEffect(() => {
+    const aborto = new AbortController();
+    cargar(aborto.signal);
+    const timer = setInterval(() => cargar(aborto.signal), 60000);
+    return () => {
+      aborto.abort();
+      clearInterval(timer);
+    };
+  }, [cargar]);
+
+  async function marcar(id) {
+    try {
+      const n = await marcarNotificacionLeida(id);
+      setLista((actual) => actual.map((x) => (x.id === id ? n : x)));
+    } catch (problem) {
+      setError(problem.message);
+    }
+  }
+
+  return (
+    <section className="ciudadano-bloque" aria-labelledby="ciudadano-alertas">
+      <h2 id="ciudadano-alertas">Mis alertas (simulación)</h2>
+      <p>
+        <button type="button" className="boton" onClick={() => cargar()}>Actualizar</button>
+      </p>
+      <div className="ciudadano-resultado" aria-live="polite">
+        {error && <p className="ciudadano-error">{error}</p>}
+        {lista && lista.length === 0 && !error && <p>Aún no tienes alertas.</p>}
+        {lista?.length > 0 && (
+          <ul className="ciudadano-alertas">
+            {lista.map((n) => (
+              <li key={n.id} className={n.leida_en ? "ciudadano-alerta" : "ciudadano-alerta ciudadano-alerta-nueva"}>
+                <h3>
+                  {n.titulo} <span className="ciudadano-insignia">Simulación</span>
+                </h3>
+                <p className="ciudadano-fecha">{fechaLarga(n.creada_en)}{n.leida_en ? "" : " · Sin leer"}</p>
+                <p>{n.mensaje}</p>
+                {!n.leida_en && (
+                  <button type="button" className="boton" onClick={() => marcar(n.id)}>Marcar como leída</button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Preferencias() {
+  const barrios = useBarrios();
+  const [perfil, setPerfil] = useState(null);
+  const [mensaje, setMensaje] = useState("");
+  const [sending, setSending] = useState(false);
+  useEffect(() => {
+    const aborto = new AbortController();
+    obtenerPerfilCiudadano(aborto.signal).then(setPerfil, (p) => p?.name !== "AbortError" && setMensaje(p.message));
+    return () => aborto.abort();
+  }, []);
+
+  async function guardar(event) {
+    event.preventDefault();
+    const f = new FormData(event.target);
+    const cambios = { acepta_notificaciones: f.get("acepta_notificaciones") === "on" };
+    if (f.get("barrio")) cambios.barrio = String(f.get("barrio"));
+    setSending(true);
+    setMensaje("");
+    try {
+      setPerfil(await guardarPerfilCiudadano(cambios));
+      setMensaje("Preferencias guardadas.");
+    } catch (problem) {
+      setMensaje(problem.message);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <section className="ciudadano-bloque" aria-labelledby="ciudadano-prefs">
+      <h2 id="ciudadano-prefs">Mis preferencias</h2>
+      {perfil && (
+        <form className="ciudadano-registro" onSubmit={guardar}>
+          <label htmlFor="pref-barrio">Barrio</label>
+          <select id="pref-barrio" name="barrio" defaultValue={perfil.barrio ?? ""}>
+            <option value="">Sin barrio</option>
+            {barrios.map((b) => <option key={b} value={b}>{b}</option>)}
+          </select>
+          <div className="ciudadano-casilla">
+            <input id="pref-alertas" name="acepta_notificaciones" type="checkbox"
+              defaultChecked={perfil.acepta_notificaciones} />
+            <label htmlFor="pref-alertas">Quiero recibir alertas simuladas</label>
+          </div>
+          <button type="submit" className="boton" disabled={sending}>Guardar</button>
+        </form>
+      )}
+      <p className="ciudadano-resultado" aria-live="polite">{mensaje}</p>
+    </section>
+  );
+}
+
+export function CiudadanoLayout({ user, onLogout, onUserChange }) {
   const [sending, setSending] = useState(false);
   const [resultado, setResultado] = useState(null);
   const [error, setError] = useState("");
@@ -106,6 +224,12 @@ export function CiudadanoLayout() {
   return (
     <div className="ciudadano">
       <header className="ciudadano-cabecera">
+        {user && (
+          <p className="ciudadano-fila">
+            <strong>Hola, {user.username}</strong>
+            <button type="button" className="boton" onClick={onLogout}>Cerrar sesión</button>
+          </p>
+        )}
         <h1>Consulta el riesgo de tu zona</h1>
         <p className="ciudadano-banner">
           Los datos de este prototipo son sintéticos (no corresponden a personas reales).
@@ -113,7 +237,7 @@ export function CiudadanoLayout() {
         <p className="ciudadano-fila">
           <EnlaceAviso />
           <strong className="ciudadano-emergencia">En emergencia llama al 123</strong>
-          <a className="ciudadano-enlace" href="#/ingreso">Ingreso para funcionarios</a>
+          {!user && <a className="ciudadano-enlace" href="#/ingreso">Ingreso para funcionarios</a>}
         </p>
       </header>
 
@@ -134,6 +258,27 @@ export function CiudadanoLayout() {
           {resultado && <Resultado r={resultado} />}
         </div>
       </section>
+
+      {!user && (
+        <section className="ciudadano-bloque" aria-labelledby="ciudadano-alertas-anon">
+          <h2 id="ciudadano-alertas-anon">Recibe alertas de riesgo en tu barrio (simulación)</h2>
+          <p>
+            Las alertas son una simulación: se ven dentro de la aplicación y no se envía ningún mensaje real.{" "}
+            <a className="ciudadano-enlace" href="#/ingreso">Ya tengo cuenta: iniciar sesión</a>
+          </p>
+          <details className="ciudadano-detalles">
+            <summary>Crear cuenta (persona natural)</summary>
+            <RegistroCiudadano onRegistrado={onUserChange} />
+          </details>
+        </section>
+      )}
+
+      {user && (
+        <PuertaAviso user={user} onAceptado={onUserChange}>
+          <MisAlertas />
+          <Preferencias />
+        </PuertaAviso>
+      )}
 
       <section className="ciudadano-bloque" aria-labelledby="ciudadano-mapa">
         <h2 id="ciudadano-mapa">Mapa de zonas de amenaza</h2>
