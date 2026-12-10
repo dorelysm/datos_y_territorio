@@ -1,20 +1,7 @@
 # Territorio Previene: interfaz web
 
-<<<<<<< HEAD
-SPA en React (Vite) con un servidor en Node. Requiere Node.js 20.19 o superior.
-
-```bash
-npm install    # solo la primera vez
-npm start      # compila y levanta el servidor
-```
-
-Para agregar componentes de React Bits:
-
-```bash
-npx shadcn@latest add @react-bits/StarBorder-JS-CSS
-=======
-SPA en HTML, CSS y JavaScript sin dependencias ni paso de compilación. La sirve la
-propia API (FastAPI), junto con los endpoints `/api/*`.
+SPA en React (Vite). La sirve la propia API (FastAPI), junto con los endpoints `/api/*`:
+`npm run build` genera `dist/` y la API entrega ese `dist/` (si no existe, usa la raíz del repositorio).
 
 ## Cómo correrlo
 
@@ -23,6 +10,7 @@ Pensado para Windows con PowerShell. Todos los comandos se ejecutan en la raíz 
 ### 1. Requisitos
 
 - Python 3.14, Git y Docker Desktop (encendido).
+- Node.js 20.19 o superior (22 recomendado) para compilar la interfaz.
 - Solo para `campo/nucleo`: WSL con Ubuntu y Node 22 dentro de Ubuntu.
 
 ### 2. Entorno de Python
@@ -30,8 +18,17 @@ Pensado para Windows con PowerShell. Todos los comandos se ejecutan en la raíz 
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
->>>>>>> d17465e50b15dd2713186b628cc8199e1be2604c
 ```
+
+### 2b. Interfaz (React)
+
+```powershell
+npm ci           # solo la primera vez (o cuando cambie package-lock.json)
+npm run build    # genera dist/, que sirve la API
+```
+
+Para desarrollar la interfaz con recarga en caliente: arranca la API (paso 6) y, en otra
+terminal, `npm run dev` (http://localhost:5173; reenvía `/api` a http://127.0.0.1:8000).
 
 ### 3. Variables de entorno
 
@@ -73,7 +70,7 @@ La carga se puede repetir sin duplicar datos.
 .venv\Scripts\python -m uvicorn api.main:create_app --factory --reload
 ```
 
-- Interfaz: http://127.0.0.1:8000/
+- Interfaz (requiere `npm run build`): http://127.0.0.1:8000/
 - API (Swagger): http://127.0.0.1:8000/docs
 
 Al arrancar, si `ADMIN_PASSWORD` no está vacío y no existe un usuario con el nombre
@@ -101,6 +98,8 @@ wsl -d Ubuntu -e bash -lc "cd /mnt/c/RUTA/AL/REPOSITORIO/campo/nucleo && npm ci 
 - **No conecta a la base**: Docker Desktop está apagado o el contenedor no corre; revisa con `docker compose ps`.
 - **Error 503 "problema de configuración"**: falta `DATA_ENCRYPTION_KEY` o no es la que se usó al cargar los datos.
 
+Despliegue en Railway: [docs/despliegue_railway.md](docs/despliegue_railway.md).
+
 Más detalle: [api/README.md](api/README.md) y [campo/nucleo/README.md](campo/nucleo/README.md).
 
 ## Estructura
@@ -109,20 +108,15 @@ Más detalle: [api/README.md](api/README.md) y [campo/nucleo/README.md](campo/nu
 index.html              Solo contiene <app>
 assets/
   css/styles.css
-  images/               Imágenes
   js/
-<<<<<<< HEAD
-    main.jsx            Rutas: decide qué layout mostrar
-    layouts/            shell, register, login, home, admin, notFound
+    main.jsx            Punto de entrada: decide qué layout mostrar
+    layouts/            shell, login, home, admin (marcador), notFound
     components/         authForm, tiles, splash, splitText, StarBorder
-    services/           api (servidor), storage (navegador)
-=======
-    main.js             Rutas: decide qué layout mostrar
-    layouts/            shell, login, home, notFound
-    components/         authForm, tiles, splitText
     services/           api (login, logout y sesión contra /api/auth/*)
+public/assets/images/   Imágenes (se copian tal cual a dist/assets/images)
+dist/                   Salida de `npm run build` (no se versiona)
+Dockerfile, railway.json   Despliegue en Railway (docs/despliegue_railway.md)
 docs/diseno/            Logo y referencia de diseño
->>>>>>> d17465e50b15dd2713186b628cc8199e1be2604c
 ```
 
 ## Sesión

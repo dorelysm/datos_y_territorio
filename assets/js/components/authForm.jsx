@@ -1,9 +1,9 @@
-// Formulario reutilizable para registro e inicio de sesión.
+// Formulario reutilizable de inicio de sesión (el enlace para cambiar de formulario es opcional).
 import { useState } from "react";
 import StarBorder from "./StarBorder.jsx";
 
-export function AuthForm({ title, fields, draft, submitText, onSubmit, switchText, switchLink, starring }) {
-  const [error, setError] = useState("");
+export function AuthForm({ title, fields, draft, message = "", submitText, onSubmit, switchText, switchLink, starring }) {
+  const [error, setError] = useState(message);
   const [sending, setSending] = useState(false);
 
   async function handleSubmit(event) {
@@ -27,7 +27,7 @@ export function AuthForm({ title, fields, draft, submitText, onSubmit, switchTex
         <div className="campos">
           {fields.map(({ name, label, type = "text", ...attributes }) => (
             <div key={name}>
-              <label htmlFor={name} className="solo-lector">{label}</label>
+              <label htmlFor={name} className="etiqueta">{label}</label>
               <input
                 id={name}
                 name={name}
@@ -63,10 +63,12 @@ export function AuthForm({ title, fields, draft, submitText, onSubmit, switchTex
           <button type="submit" className="boton" disabled={sending}>{submitText}</button>
         )}
       </form>
-      <div className="cambiar">
-        <span>{switchText}</span>
-        <a className="boton" href={switchLink.href}>{switchLink.text}</a>
-      </div>
+      {switchLink && (
+        <div className="cambiar">
+          <span>{switchText}</span>
+          <a className="boton" href={switchLink.href}>{switchLink.text}</a>
+        </div>
+      )}
     </div>
   );
 }

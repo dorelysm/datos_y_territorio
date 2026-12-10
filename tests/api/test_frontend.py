@@ -25,8 +25,15 @@ def _settings(**extra) -> Settings:
 
 
 @pytest.fixture(scope="module")
-def web():
-    return TestClient(create_app(_settings(), crear_en_arranque=False))
+def web(tmp_path_factory):
+    """Interfaz mínima en una carpeta temporal: la prueba no depende de haber ejecutado `npm run build`."""
+    carpeta = tmp_path_factory.mktemp("frontend")
+    (carpeta / "index.html").write_text("<!DOCTYPE html><html><body><app></app></body></html>", encoding="utf-8")
+    (carpeta / "assets" / "js").mkdir(parents=True)
+    (carpeta / "assets" / "css").mkdir()
+    (carpeta / "assets" / "js" / "main.js").write_text("console.log(1)", encoding="utf-8")
+    (carpeta / "assets" / "css" / "styles.css").write_text("body{}", encoding="utf-8")
+    return TestClient(create_app(_settings(FRONTEND_DIR=str(carpeta)), crear_en_arranque=False))
 
 
 def _cabeceras_ok(r):
@@ -129,7 +136,7 @@ def test_api_js_usa_endpoints_de_auth():
 def test_sin_innerhtml_con_interpolacion():
     """Ninguna asignación a innerHTML (hasta su ';') puede contener ${...}."""
     malos = []
-    for f in JS.rglob("*.js"):
+    for f in [*JS.rglob("*.js"), *JS.rglob("*.jsx")]:
         txt = f.read_text(encoding="utf-8")
         for m in re.finditer(r"innerHTML\s*(?:\+)?=", txt):
             fin = txt.find(";", m.end())
@@ -137,3 +144,21 @@ def test_sin_innerhtml_con_interpolacion():
             if "${" in cuerpo:
                 malos.append(f"{f.relative_to(RAIZ)}:{txt.count(chr(10), 0, m.start()) + 1}")
     assert not malos, f"innerHTML con interpolación: {malos}"
+
+
+def test_fuentes_sin_registro_ni_servidor_propio():
+    """La interfaz usa solo /api/auth/*: sin /api/register, /api/login ni users.json."""
+    for f in [*JS.rglob("*.js"), *JS.rglob("*.jsx")]:
+        txt = f.read_text(encoding="utf-8")
+        assert "/api/register" not in txt and "/api/login" not in txt and "users.json" not in txt, f.name
+    assert not (JS / "layouts" / "register.jsx").exists()
+    assert not (RAIZ / "server.js").exists()
+
+
+def test_frontend_por_defecto_es_dist_si_existe(tmp_path, monkeypatch):
+    from api import config
+    monkeypatch.setattr(config, "RAIZ", tmp_path)
+    assert _settings().carpeta_frontend == tmp_path
+    (tmp_path / "dist").mkdir()
+    (tmp_path / "dist" / "index.html").write_text("x", encoding="utf-8")
+    assert _settings().carpeta_frontend == tmp_path / "dist"

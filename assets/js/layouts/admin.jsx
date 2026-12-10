@@ -1,5 +1,6 @@
-// Panel del administrador: cabecera, gran espacio para el mapa y Edificio García.
-export function AdminLayout({ onLogout }) {
+// Panel del administrador (marcador de posición): cabecera, espacio para el mapa y Edificio García.
+// Todavía no consulta la API; el mapa y las herramientas de administración llegan después.
+export function AdminLayout({ user, onLogout }) {
   return (
     <div className="tablero">
       <header className="tablero-cabecera">
@@ -7,7 +8,6 @@ export function AdminLayout({ onLogout }) {
           <img src="/assets/images/logo.png" alt="Datos y Territorios" />
         </h1>
         <div className="tablero-aviso">
-          <span>ADVERTENCIA</span>
           <details className="perfil">
             <summary aria-label="Perfil del administrador">
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -16,16 +16,16 @@ export function AdminLayout({ onLogout }) {
               </svg>
             </summary>
             <div className="perfil-menu">
-              <p>Administrador</p>
+              <p>{user.username}</p>
               <button type="button" className="boton" onClick={onLogout}>Cerrar sesión</button>
             </div>
           </details>
         </div>
       </header>
 
-      {/* Aquí va el mapa interactivo. */}
+      {/* Aquí irá el mapa interactivo. */}
       <section id="mapa" className="mapa" aria-label="Mapa interactivo">
-        <p>Mapa interactivo</p>
+        <p>Mapa interactivo: próximamente</p>
       </section>
 
       <img className="tablero-edificio" src="/assets/images/edificio-garcia.png" alt="" />
