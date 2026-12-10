@@ -1,0 +1,86 @@
+{
+  "name": "campo-app",
+  "productName": "CampoApp",
+  "version": "0.1.0",
+  "upgrade": "pear://7ia8ci4n9zgqxgujsh4if8cq44hmejgryr3ye1wrptydqcykufuo",
+  "description": "App de campo (P2P) para registrar visitas a inmuebles sin conexión",
+  "license": "UNLICENSED",
+  "author": "Equipo Hackatón Ciudades Inteligentes",
+  "type": "commonjs",
+  "main": "electron/main.js",
+  "private": true,
+  "scripts": {
+    "lint": "prettier --check . && lunte",
+    "format": "prettier --write . && lunte --fix",
+    "start": "electron-forge start -- --no-updates",
+    "package": "electron-forge package",
+    "make": "electron-forge make",
+    "make:mas": "electron-forge make --platform=mas",
+    "install:all": "npm i --ignore-scripts=true && npm run postinstall:all",
+    "install:mac": "npm i --ignore-scripts=true && npm run postinstall:mac",
+    "postinstall:all": "npm run install:electron",
+    "postinstall:mac": "npm run postinstall:all && npm run install:macos-alias && npm run install:fs-xattr",
+    "install:electron": "node node_modules/electron/install.js",
+    "install:macos-alias": "cd node_modules/macos-alias && node-gyp rebuild",
+    "install:fs-xattr": "cd node_modules/fs-xattr && node-gyp rebuild",
+    "test": "node scripts/ejecutar-pruebas.js"
+  },
+  "dependencies": {
+    "b4a": "1.9.1",
+    "bare-fs": "^4.8.8",
+    "bare-path": "^3.1.2",
+    "bare-storage": "^1.1.0",
+    "corestore": "^7.15.0",
+    "framed-stream": "^1.0.1",
+    "graceful-goodbye": "^1.3.3",
+    "hyperswarm": "^4.17.2",
+    "nucleo-campo": "file:../nucleo",
+    "paparam": "^1.10.0",
+    "pear-mobile": "^4.3.0",
+    "pear-runtime": "^1.3.1",
+    "sodium-universal": "5.0.1",
+    "which-runtime": "^1.4.0"
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "^8.0.1",
+    "@electron-forge/maker-dmg": "^8.0.1",
+    "@electron-forge/maker-msix": "^8.0.1",
+    "@electron-forge/maker-pkg": "^8.0.1",
+    "app-builder-lib": "^26.8.1",
+    "electron": "^42.0.1",
+    "electron-forge-plugin-prune-prebuilds": "^2.0.0",
+    "electron-forge-plugin-universal-prebuilds": "^2.0.0",
+    "lunte": "^1.6.0",
+    "node-gyp": "^12.4.0",
+    "pear-electron-forge-maker-appimage": "^3.0.1",
+    "pear-electron-forge-maker-flatpak": "^1.0.0",
+    "pear-electron-forge-maker-snap": "^2.0.0",
+    "prettier": "^3.8.1",
+    "prettier-config-holepunch": "^2.0.0",
+    "brittle": "4.6.1"
+  },
+  "allowScripts": {
+    "electron@40.10.1": true,
+    "electron-winstaller": false
+  },
+  "imports": {
+    "pear-runtime": {
+      "ios": "pear-mobile",
+      "android": "pear-mobile",
+      "simulator": "pear-mobile",
+      "default": "pear-runtime"
+    },
+    "events": {
+      "bare": "bare-events",
+      "default": "events"
+    },
+    "fs": {
+      "bare": "bare-fs",
+      "default": "fs"
+    },
+    "path": {
+      "bare": "bare-path",
+      "default": "path"
+    }
+  }
+}

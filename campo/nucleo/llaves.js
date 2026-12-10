@@ -117,14 +117,15 @@ function abrirBoveda (dir, frase) {
 
 /**
  * Guarda la llave de arranque (bootstrap, hex) del grupo en la bóveda. Reescribe el archivo con la
- * misma frase y los mismos parámetros.
+ * misma frase y los mismos parámetros. Con `encryptionKey` (Buffer) también reemplaza la llave de grupo:
+ * se usa tras emparejar, cuando el grupo entrega su propia llave.
  */
-function guardarBootstrap (dir, frase, bootstrap) {
+function guardarBootstrap (dir, frase, bootstrap, encryptionKey = null) {
   const actual = abrirBoveda(dir, frase)
   const f = JSON.parse(fs.readFileSync(path.join(dir, ARCHIVO), 'utf-8'))
   guardar(dir, {
     primaryKey: b4a.toString(actual.primaryKey, 'hex'),
-    encryptionKey: b4a.toString(actual.encryptionKey, 'hex'),
+    encryptionKey: b4a.toString(encryptionKey || actual.encryptionKey, 'hex'),
     llaveEnvoltura: b4a.toString(actual.llaveEnvoltura, 'hex'),
     bootstrap
   }, frase, f.opslimit, f.memlimit)
