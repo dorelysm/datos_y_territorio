@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from api.db import get_db
 from api.esquemas import PasoPlan, ResultadoSalida
-from api.carga import CLAVE_DESACTUALIZADO
+from api.carga import CLAVE_DESACTUALIZADO, CLAVE_PLAN_DESACTUALIZADO
 from api.modelos import Parametro, PlanPrevencion, ResultadoRiesgo
 from api.seguridad import requiere_rol
 
@@ -17,9 +17,11 @@ router = APIRouter(prefix="/api", tags=["resultados y plan"],
 DESACTUALIZADO = "Resultados desactualizados: los datos cambiaron desde el último cálculo; hay que recalcular."
 
 
-def _verificar_vigente(db: Session) -> None:
-    """409 si una carga de datos dejó obsoletos los resultados y el plan (hasta que se recarguen)."""
-    if db.get(Parametro, CLAVE_DESACTUALIZADO) is not None:
+def _verificar_vigente(db: Session, plan: bool = False) -> None:
+    """409 si una carga de datos dejó obsoletos los resultados (y el plan, con plan=True) hasta que se recalculen.
+    El plan además queda obsoleto cuando el modelo se recalcula y el plan aún no (hasta F2)."""
+    if db.get(Parametro, CLAVE_DESACTUALIZADO) is not None or (
+            plan and db.get(Parametro, CLAVE_PLAN_DESACTUALIZADO) is not None):
         raise HTTPException(status_code=409, detail=DESACTUALIZADO)
 
 
@@ -42,7 +44,7 @@ def resultados(db: Session = Depends(get_db), limit: int = Query(100, ge=1, le=1
             description="Rol requerido: analista o administrador (el técnico nunca ve el plan completo). "
             "Responde 409 si el plan aún no se ha calculado.")
 def plan(db: Session = Depends(get_db)):
-    _verificar_vigente(db)
+    _verificar_vigente(db, plan=True)
     if not db.scalar(select(func.count()).select_from(PlanPrevencion)):
         raise HTTPException(status_code=409, detail="Aún no calculado: todavía no se ha generado el plan.")
     return db.scalars(select(PlanPrevencion).order_by(PlanPrevencion.orden)).all()

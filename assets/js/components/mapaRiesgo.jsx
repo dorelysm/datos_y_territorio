@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { obtenerCauces, obtenerEventos, obtenerInmuebles, obtenerZonas } from "../services/api.js";
+import { obtenerCauces, obtenerEventos, obtenerInmuebles, obtenerRiesgoZonas, obtenerZonas } from "../services/api.js";
 import {
   clasesConcentracion, colorConcentracion, contarPorZona, familiaDe, filtrarEventos, gruposDeTipos, rangoDeAnios,
 } from "./capaEventos.js";
@@ -35,6 +35,40 @@ function popup(titulo, filas) {
     p.appendChild(document.createTextNode(texto(valor)));
     caja.appendChild(p);
   }
+  return caja;
+}
+
+// Popup de un inmueble: sus datos y, si el modelo ya corrió, su puntaje y lo que más lo sube.
+// El diamante de riesgo es solo para zonas (barra lateral); el inmueble ya muestra su nivel de amenaza.
+function popupInmueble(p, filas) {
+  const caja = popup(texto(p.direccion_aprox), filas);
+  if (p.dato_imputado) {
+    const aviso = document.createElement("p");
+    aviso.textContent = "Dato imputado: material/estado rellenado con el valor más frecuente de la zona";
+    caja.appendChild(aviso);
+  }
+  if (p.puntaje === null || p.puntaje === undefined) return caja;
+  const bloque = document.createElement("div");
+  bloque.className = "popup-riesgo";
+  const lado = document.createElement("div");
+  lado.className = "popup-riesgo-texto";
+  const nivel = document.createElement("span");
+  nivel.className = "popup-riesgo-nivel";
+  nivel.textContent = `${texto(p.nivel_riesgo)} · ${p.puntaje}`;
+  lado.appendChild(nivel);
+  const titulo = document.createElement("div");
+  titulo.className = "mapa-popup-etiqueta";
+  titulo.textContent = "Lo que más pesa:";
+  lado.appendChild(titulo);
+  const lista = document.createElement("ul");
+  for (const v of p.top_variables ?? []) {
+    const li = document.createElement("li");
+    li.textContent = v;
+    lista.appendChild(li);
+  }
+  lado.appendChild(lista);
+  bloque.appendChild(lado);
+  caja.appendChild(bloque);
   return caja;
 }
 
@@ -70,7 +104,7 @@ export function MapaRiesgo({ panelMovil, onPanelMovil }) {
   const resaltado = useRef(null);
   const [estado, setEstado] = useState("cargando"); // cargando | listo | error
   const [aviso, setAviso] = useState("");
-  const [datos, setDatos] = useState({ zonas: null, inmuebles: null, eventos: null });
+  const [datos, setDatos] = useState({ zonas: null, inmuebles: null, eventos: null, riesgoZonas: null });
   const [filtro, setFiltro] = useState(null); // { tipos, desde, hasta }; null hasta tener eventos
   const [disponibles, setDisponibles] = useState([]); // capas que sí llegaron de la API
   const [activas, setActivas] = useState(CAPAS_INICIALES);
@@ -105,7 +139,8 @@ export function MapaRiesgo({ panelMovil, onPanelMovil }) {
     const aborto = new AbortController();
     Promise.allSettled([
       obtenerZonas(aborto.signal), obtenerCauces(aborto.signal), obtenerInmuebles(aborto.signal), obtenerEventos(aborto.signal),
-    ]).then(([z, c, i, ev]) => {
+      obtenerRiesgoZonas(aborto.signal),
+    ]).then(([z, c, i, ev, rz]) => {
       if (cancelado) return;
       if (z.status !== "fulfilled") {
         setEstado("error");
@@ -147,7 +182,7 @@ export function MapaRiesgo({ panelMovil, onPanelMovil }) {
           }),
           onEachFeature: (f, capa) => {
             const p = f.properties;
-            capa.bindPopup(() => popup(texto(p.direccion_aprox), [
+            capa.bindPopup(() => popupInmueble(p, [
               ["Inmueble", p.id_inmueble], ["Barrio", p.barrio], ["Zona", p.id_zona], ["Amenaza", nombreTipo(p.tipo_amenaza)],
               ["Nivel", nombreNivel(p.nivel_amenaza)], ["Uso", p.uso], ["Estado estructural", p.estado_estructural],
             ]), opcionesPopup(quieto));
@@ -183,7 +218,9 @@ export function MapaRiesgo({ panelMovil, onPanelMovil }) {
       mapa.invalidateSize({ animate: false }); // el marco pudo cambiar de tamaño mientras llegaban los datos
       if (limites.isValid()) mapa.fitBounds(limites, { padding: [20, 20], animate: !quieto() });
       const eventos = ev.status === "fulfilled" ? ev.value.features : null;
-      setDatos({ zonas: z.value, inmuebles: i.status === "fulfilled" ? i.value : null, eventos });
+      const riesgoZonas = rz.status === "fulfilled" && rz.value.length
+        ? new Map(rz.value.map((r) => [r.id_zona, r])) : null;
+      setDatos({ zonas: z.value, inmuebles: i.status === "fulfilled" ? i.value : null, eventos, riesgoZonas });
       const rango = eventos && rangoDeAnios(eventos);
       if (eventos) {
         setFiltro({
@@ -327,7 +364,7 @@ export function MapaRiesgo({ panelMovil, onPanelMovil }) {
         <SeccionPanel titulo="Zonas">
           {estado === "listo" && (
             <>
-              <ListaZonas zonas={zonasLista} onElegir={irAZona} />
+              <ListaZonas zonas={zonasLista} onElegir={irAZona} riesgo={datos.riesgoZonas} />
               <TablaZonas filas={filas} conEventos={Boolean(porZona)} />
               {datos.eventos && <TablaEventos eventos={eventosOrdenados} />}
             </>

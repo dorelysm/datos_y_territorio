@@ -14,7 +14,7 @@ from typing import Any, Callable
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from api.carga import CLAVE_DESACTUALIZADO
+from api.carga import CLAVE_DESACTUALIZADO, CLAVE_PLAN_DESACTUALIZADO
 from api.config import Settings
 from api.modelos import (
     Costo, EstacionZona, Evento, Inmueble, LluviaHoraria, Parametro, PlanPrevencion, PoblacionInmueble,
@@ -100,7 +100,7 @@ def _no_vigente(db: Session) -> dict | None:
 
 
 def _plan_no_vigente(db: Session) -> dict | None:
-    if db.get(Parametro, CLAVE_DESACTUALIZADO) is not None:
+    if db.get(Parametro, CLAVE_DESACTUALIZADO) is not None or db.get(Parametro, CLAVE_PLAN_DESACTUALIZADO) is not None:
         return NO_DISPONIBLE
     if not db.scalar(select(func.count()).select_from(PlanPrevencion)):
         return NO_DISPONIBLE

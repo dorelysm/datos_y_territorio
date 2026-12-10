@@ -17,7 +17,7 @@ from api import bitacora
 from api.config import ConfigError, Settings, get_settings
 from api.db import crear_esquema, crear_fabrica, crear_motor
 from api.modelos import Usuario
-from api.rutas import admin, asistente, auth, campo, capas, ciudadano, datos, inmuebles, parametros, plan, publico, seguimiento, usuarios, zonas
+from api.rutas import admin, asistente, auth, campo, capas, ciudadano, datos, inmuebles, parametros, plan, publico, riesgo, seguimiento, usuarios, zonas
 from api.seguridad import cifrar, crear_fernet, descifrar, hashear_clave
 
 logger = logging.getLogger(__name__)
@@ -136,7 +136,7 @@ def create_app(settings: Settings | None = None, *, crear_en_arranque: bool = Tr
         app.add_middleware(CORSMiddleware, allow_origins=settings.origenes_cors, allow_credentials=True,
                            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
                            allow_headers=["Content-Type", "X-CSRF-Token"])
-    for modulo in (auth, inmuebles, zonas, plan, publico, capas, admin, usuarios, seguimiento, datos, parametros, asistente):
+    for modulo in (auth, inmuebles, zonas, plan, publico, capas, admin, usuarios, seguimiento, datos, parametros, asistente, riesgo):
         app.include_router(modulo.router)
     for router in (ciudadano.router, ciudadano.router_registro, ciudadano.router_admin):
         app.include_router(router)

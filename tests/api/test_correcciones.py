@@ -26,6 +26,8 @@ def limpiar(fabrica, datos_cargados):
         with fabrica() as db:
             for t in PROTEGIDOS:
                 db.execute(text(f"DELETE FROM {t}"))
+            db.execute(text("DELETE FROM sesiones WHERE usuario_id IN (SELECT id FROM usuarios WHERE username "
+                            "NOT IN ('u_administrador','u_analista','u_tecnico'))"))
             db.execute(text("DELETE FROM usuarios WHERE username NOT IN ('u_administrador','u_analista','u_tecnico')"))
             db.commit()
     _borrar()

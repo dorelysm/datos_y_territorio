@@ -93,4 +93,14 @@ Usadas en `idea.md` sección 9 ("Modelos de QVAC").
 
 ## Método estadístico del modelo
 
-- Regresión de Poisson con coeficientes no negativos, validación cruzada y bootstrap: métodos estadísticos estándar; se citarán las librerías usadas (statsmodels / scikit-learn) cuando se implemente.
+- Regresión de Poisson con coeficientes no negativos y bootstrap: métodos estadísticos estándar. Se implementan solo con numpy en `pipeline/modelo.py` (actualización multiplicativa tipo EM para verosimilitud de Poisson con enlace identidad, Richardson-Lucy / Lee-Seung); no se agregó ninguna librería.
+- Correlación de Spearman: correlación de Pearson entre los rangos (con rangos promedio en empates).
+
+## Metodologías del equipo para el modelo de riesgo (F1)
+
+Fuentes internas, guardadas en `docs/riesgos/`; descritas en `docs/modelo.md`.
+
+- `docs/riesgos/Metodologia Amenaza.docx`: método de amenaza (A = 0,40 A0 + 0,30 F + 0,30 I; frecuencia, intensidad e impacto por zona; recurrencia y factores del sitio solo como explicación).
+- `docs/riesgos/informe.doc`: vulnerabilidad social (proporciones de menores de 5 años, adultos mayores y personas con discapacidad reclasificadas 1 a 5; SISBÉN; tenencia; pesos 0,50 / 0,35 / 0,15).
+- `docs/riesgos/diamante de riesgo.jpeg`: esquema del diamante de riesgo territorial (cuatro rombos: amenaza, física, social y exposición).
+- `idea.md` sección 4: fórmula Riesgo = A x (w1 VF + w2 VS) x E, vulnerabilidad física, exposición, estimación de w1 y w2 y niveles.

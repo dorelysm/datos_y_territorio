@@ -1,8 +1,32 @@
 // Leyenda flotante sobre el mapa: solo muestra las capas que están activas y se puede plegar.
+import { DiamanteRiesgo, NIVELES_DIAMANTE } from "./diamanteRiesgo.jsx";
 import {
   CAPA_CAUCES, CAPA_CONCENTRACION, CAPA_EVENTOS, CAPA_INMUEBLES, CAPA_ZONAS,
   COLOR_ESTADO, COLOR_ESTADO_OTRO, COLOR_FAMILIA, COLOR_NIVEL, COLOR_NIVEL_OTRO, COLOR_TIPO, nombreTipo,
 } from "./mapaComun.js";
+
+// Explicación plegable del diamante de riesgo (con la capa de zonas: el diamante es el promedio de cada zona).
+function ComoLeerDiamante() {
+  return (
+    <details className="leyenda-diamante">
+      <summary>Cómo leer el diamante</summary>
+      <div className="leyenda-diamante-cuerpo">
+        <DiamanteRiesgo size="sm" amenaza={72} fisica={45} social={25} exposicion={90} titulo="Ejemplo" />
+        <div>
+          <p className="leyenda-diamante-nota">
+            Arriba, amenaza; a la izquierda, vulnerabilidad física del inmueble; a la derecha, vulnerabilidad social
+            de las personas; abajo, exposición. Cada rombo muestra su valor de 0 a 100.
+          </p>
+          <ul>
+            {NIVELES_DIAMANTE.map((n) => (
+              <li key={n.id}><span className="muestra-nivel" style={{ background: n.fondo }} aria-hidden="true" />{n.nombre} ({n.rango})</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </details>
+  );
+}
 
 // El estado abierto/cerrado lo lleva el mapa (se cierra solo al abrir un popup).
 export function LeyendaMapa({ activas, clases, abierta, onAlternar }) {
@@ -31,6 +55,9 @@ export function LeyendaMapa({ activas, clases, abierta, onAlternar }) {
                 <li><span className="muestra linea" style={{ borderTopColor: COLOR_TIPO.inundacion }} aria-hidden="true" />Inundación (continuo)</li>
                 <li><span className="muestra linea" style={{ borderTopColor: COLOR_TIPO.deslizamiento, borderTopStyle: "dashed" }} aria-hidden="true" />Deslizamiento (rayas)</li>
                 <li><span className="muestra linea" style={{ borderTopColor: COLOR_TIPO.incendio_forestal, borderTopStyle: "dotted" }} aria-hidden="true" />Incendio forestal (puntos)</li>
+              </ul>
+              <ul>
+                <li><ComoLeerDiamante /></li>
               </ul>
             </>
           )}
