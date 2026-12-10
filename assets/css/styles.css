@@ -2218,3 +2218,361 @@ legend {
 .leyenda-calculo-lista dd {
   margin: 0 0 0 0.5rem;
 }
+
+/* ===== Vistas del analista: Prioridad, Plan y ficha del inmueble ===== */
+.vista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  color: var(--texto-input);
+}
+
+.vista-tarjeta {
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--panel);
+  font-size: 0.875rem;
+}
+
+.vista h2,
+.vista h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.1rem;
+}
+
+.vista h3 {
+  font-size: 1rem;
+}
+
+.vista-nota {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.vista-error {
+  margin: 0.4rem 0;
+  font-weight: 700;
+  color: var(--vinotinto-oscuro);
+}
+
+.vista-aviso {
+  font-weight: 400;
+}
+
+.vista-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 0.75rem;
+  margin: 0.5rem 0;
+}
+
+.vista-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 9rem;
+}
+
+.vista-campo-texto {
+  flex: 1 1 14rem;
+}
+
+.vista-campo label {
+  font-weight: 700;
+  font-size: 0.8125rem;
+}
+
+.vista-campo select,
+.vista-campo input {
+  width: 100%;
+  min-height: 2.25rem;
+  border: 1px solid var(--mostaza);
+  border-radius: 4px;
+  padding: 0.25rem 0.5rem;
+  background: var(--beige);
+  color: var(--texto-input);
+  font: inherit;
+}
+
+.vista-campo select:focus-visible,
+.vista-campo input:focus-visible,
+.vista-enlace:focus-visible,
+.vista-scroll:focus-visible,
+.ficha :focus-visible,
+.vista .boton:focus-visible {
+  outline: 3px solid var(--vinotinto);
+  outline-offset: 2px;
+}
+
+.vista-acciones {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.vista-conteo {
+  margin: 0.25rem 0 0.4rem;
+  font-weight: 700;
+}
+
+.vista-scroll {
+  max-height: 60vh;
+  overflow: auto;
+  border-radius: 6px;
+  background: var(--beige);
+}
+
+.vista-tabla {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.vista-tabla th,
+.vista-tabla td {
+  padding: 0.3rem 0.5rem;
+  border-bottom: 1px solid var(--colina);
+  text-align: left;
+  vertical-align: top;
+}
+
+.vista-tabla thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--beige);
+  white-space: nowrap;
+}
+
+.vista-tabla tbody th {
+  font-weight: 500;
+}
+
+.vista-tabla .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.vista-tabla .celda-larga {
+  min-width: 16rem;
+}
+
+.vista-enlace {
+  border: none;
+  padding: 0;
+  background: none;
+  color: var(--vinotinto);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.vista-paginas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+}
+
+.insignia-nivel {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--vinotinto-oscuro);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  background: var(--beige);
+}
+
+.kpi-etiqueta {
+  font-weight: 700;
+}
+
+.kpi-valor {
+  font-size: 1.4rem;
+  color: var(--vinotinto-oscuro);
+}
+
+.kpi-nota {
+  font-size: 0.75rem;
+}
+
+.alerta-costo {
+  display: inline-block;
+  padding: 0.05rem 0.4rem;
+  border-radius: 4px;
+  background: var(--vinotinto);
+  color: var(--amarillo-claro);
+  font-size: 0.8125rem;
+}
+
+.plan-supuestos {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.mapa-popup-ficha {
+  margin-top: 0.4rem;
+  padding: 0.25rem 0.9rem;
+}
+
+/* Ficha del inmueble: panel a la derecha, sobre la vista actual */
+.ficha {
+  position: fixed;
+  top: var(--barra);
+  right: 0;
+  bottom: 0;
+  z-index: 1300;
+  display: flex;
+  flex-direction: column;
+  width: min(30rem, 100%);
+  border-left: 3px solid var(--colina);
+  background: var(--panel);
+  color: var(--texto-input);
+  box-shadow: -4px 0 12px rgba(0, 0, 0, 0.3);
+  font-size: 0.875rem;
+}
+
+.ficha-cabeza {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 2px solid var(--colina);
+}
+
+.ficha-cabeza h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.ficha-cuerpo {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.5rem 1rem 1rem;
+}
+
+.ficha-cuerpo section {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--colina);
+}
+
+.ficha h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+
+.ficha h4 {
+  margin: 0.5rem 0 0.2rem;
+  font-size: 0.875rem;
+}
+
+.ficha-direccion {
+  margin: 0.25rem 0;
+  font-weight: 700;
+}
+
+.ficha-puntaje strong {
+  font-size: 1.5rem;
+  color: var(--vinotinto-oscuro);
+}
+
+.ficha-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.3rem 0.75rem;
+  margin: 0;
+}
+
+.ficha-datos dt {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.ficha-datos dd {
+  margin: 0;
+}
+
+.ficha-barras,
+.ficha-top,
+.ficha-historial {
+  margin: 0.3rem 0;
+  padding: 0;
+}
+
+.ficha-barras {
+  list-style: none;
+}
+
+.ficha-barras li {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr 2.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+
+.ficha-barras progress {
+  width: 100%;
+  height: 0.9rem;
+  appearance: none;
+  border: 1px solid var(--vinotinto-oscuro);
+  border-radius: 999px;
+  background: var(--beige);
+  overflow: hidden;
+}
+
+.ficha-barras progress::-webkit-progress-bar {
+  background: var(--beige);
+}
+
+.ficha-barras progress::-webkit-progress-value {
+  background: var(--vinotinto);
+}
+
+.ficha-barras progress::-moz-progress-bar {
+  background: var(--vinotinto);
+}
+
+.ficha-valor {
+  font-weight: 700;
+  text-align: right;
+}
+
+.ficha-top,
+.ficha-historial {
+  padding-left: 1.2rem;
+}
+
+@media (max-width: 767px) {
+  .ficha-barras li {
+    grid-template-columns: 7rem 1fr 2rem;
+  }
+}
+
+
+.sin-corte {
+  white-space: nowrap;
+}

@@ -40,14 +40,26 @@ function popup(titulo, filas) {
 
 // Popup de un inmueble: sus datos y, si el modelo ya corrió, su puntaje y lo que más lo sube.
 // El diamante de riesgo es solo para zonas (barra lateral); el inmueble ya muestra su nivel de amenaza.
-function popupInmueble(p, filas) {
+function botonFicha(caja, p, onFicha) {
+  if (!onFicha) return caja;
+  const ver = document.createElement("button");
+  ver.type = "button";
+  ver.className = "boton mapa-popup-ficha";
+  ver.textContent = "Ver ficha";
+  ver.setAttribute("aria-label", `Ver ficha del inmueble ${texto(p.id_inmueble)}`);
+  ver.addEventListener("click", () => onFicha(p.id_inmueble, ver));
+  caja.appendChild(ver);
+  return caja;
+}
+
+function popupInmueble(p, filas, onFicha) {
   const caja = popup(texto(p.direccion_aprox), filas);
   if (p.dato_imputado) {
     const aviso = document.createElement("p");
     aviso.textContent = "Dato imputado: material/estado rellenado con el valor más frecuente de la zona";
     caja.appendChild(aviso);
   }
-  if (p.puntaje === null || p.puntaje === undefined) return caja;
+  if (p.puntaje === null || p.puntaje === undefined) return botonFicha(caja, p, onFicha);
   const bloque = document.createElement("div");
   bloque.className = "popup-riesgo";
   const lado = document.createElement("div");
@@ -69,7 +81,7 @@ function popupInmueble(p, filas) {
   lado.appendChild(lista);
   bloque.appendChild(lado);
   caja.appendChild(bloque);
-  return caja;
+  return botonFicha(caja, p, onFicha);
 }
 
 // Una sola figura por zona (la de mayor extensión), para que las capas superpuestas no sumen color.
@@ -98,10 +110,12 @@ const CAPAS_INICIALES = {
   [CAPA_ZONAS]: true, [CAPA_CAUCES]: true, [CAPA_INMUEBLES]: true, [CAPA_EVENTOS]: false, [CAPA_CONCENTRACION]: false,
 };
 
-export function MapaRiesgo({ panelMovil, onPanelMovil }) {
+export function MapaRiesgo({ panelMovil, onPanelMovil, onFicha }) {
   const contenedor = useRef(null);
   const api = useRef(null); // mapa de Leaflet y sus capas, para los efectos que lo actualizan
   const resaltado = useRef(null);
+  const fichaRef = useRef(onFicha); // el efecto del mapa corre una vez: el popup lee siempre la última función
+  fichaRef.current = onFicha;
   const [estado, setEstado] = useState("cargando"); // cargando | listo | error
   const [aviso, setAviso] = useState("");
   const [datos, setDatos] = useState({ zonas: null, inmuebles: null, eventos: null, riesgoZonas: null });
@@ -185,7 +199,7 @@ export function MapaRiesgo({ panelMovil, onPanelMovil }) {
             capa.bindPopup(() => popupInmueble(p, [
               ["Inmueble", p.id_inmueble], ["Barrio", p.barrio], ["Zona", p.id_zona], ["Amenaza", nombreTipo(p.tipo_amenaza)],
               ["Nivel", nombreNivel(p.nivel_amenaza)], ["Uso", p.uso], ["Estado estructural", p.estado_estructural],
-            ]), opcionesPopup(quieto));
+            ], fichaRef.current ? (...a) => fichaRef.current?.(...a) : null), opcionesPopup(quieto));
           },
         }).addTo(mapa);
       } else faltan.push("inmuebles");

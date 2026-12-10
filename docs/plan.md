@@ -34,7 +34,7 @@ Costos unitarios de `costos_referencia.csv`: reubicación y mejoramiento por viv
 - Inundación: longitud de los cauces de la zona dentro de ella; si no hay, la de cualquier cauce que cruce la zona; si tampoco, perímetro × 0,5. Canalización más 1 año de limpieza.
 - Incendio: franja cortafuego = 10 % del área de la zona.
 
-La obra solo se ejecuta (efecto y costo) en zonas que califican y tienen al menos un inmueble en R2. El costo de la obra se asigna al grupo Mitigar de la zona. Se reporta el total, por medida, por zona, por persona protegida y, por zona, mitigar vs. reubicar (costo por inmueble de cada opción; solo R2, sin el mejoramiento individual de R2b). Si mitigar cuesta más que reubicar por inmueble, la zona lleva `alerta_costo` (p. ej. «mitigar cuesta 7.2 veces más que reubicar por inmueble»); con estos costos de referencia ocurre en 10 de las 11 zonas con obra, sobre todo en inundación, donde la canalización domina.
+La obra solo se ejecuta (efecto y costo) en zonas que califican y tienen al menos un inmueble en R2. El costo de la obra se asigna al grupo Mitigar de la zona. Se reporta el total, por medida, por zona, por persona protegida y, por zona, mitigar vs. reubicar (costo por inmueble de cada opción; solo R2, sin el mejoramiento individual de R2b). Si mitigar cuesta más que reubicar por inmueble, la zona lleva `alerta_costo` (p. ej. «mitigar cuesta 7,2 veces más que reubicar por inmueble»); con estos costos de referencia ocurre en 10 de las 11 zonas con obra, sobre todo en inundación, donde la canalización domina.
 
 ## Sensibilidad al supuesto de la obra
 

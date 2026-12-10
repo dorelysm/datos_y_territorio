@@ -378,7 +378,8 @@ def _resumen(plan, pl, prior, rango, obra, fam_zona, califica, meta, costos, seg
         cpi_mit = round(costo_mit / len(r2)) if len(r2) else None
         cpi_reub = int(costos["reubicacion"]["cop"])
         veces = round(cpi_mit / cpi_reub, 1) if cpi_mit and cpi_mit > cpi_reub else None
-        alerta = f"mitigar cuesta {veces} veces más que reubicar por inmueble" if veces else None
+        alerta = (f"mitigar cuesta {str(veces).replace('.', ',')} veces más que reubicar por inmueble"
+                  if veces else None)
         mvr.append({"id_zona": z, "inmuebles_reubicar": len(r1), "costo_reubicar": int(cpi_reub * len(r1)),
                     "inmuebles_mitigar": len(r2), "costo_mitigar": costo_mit, "costo_por_inmueble_mitigar": cpi_mit,
                     "costo_si_se_reubicara_lo_mitigado": int(cpi_reub * len(r2)),
@@ -475,6 +476,7 @@ def calcular_desde_csv(directorio: Path = DIR_PROCESADOS, costos: dict | None = 
 COLUMNAS_TABLA = ["orden", "id_zona", "medida", "regla", "inmuebles", "personas", "personas_vulnerables",
                   "criticos_antes", "criticos_despues", "costo_estimado"]
 CLAVE_PLAN_META = "plan_meta"
+CLAVE_PLAN_INMUEBLES = "plan_inmuebles"  # id_inmueble -> [regla, medida, nivel_despues, puntaje_despues]
 
 
 def sembrar_seguimiento(db: Session, estados: dict[str, str]) -> int:
@@ -504,6 +506,12 @@ def guardar_plan(db: Session, plan: pd.DataFrame, directorio: Path | None = DIR_
     db.execute(delete(m.Parametro).where(m.Parametro.clave == CLAVE_PLAN_DESACTUALIZADO))
     resumen = plan.attrs["resumen"]
     db.merge(m.Parametro(clave=CLAVE_PLAN_META, valor=resumen))
+    por_inmueble = plan.attrs.get("inmuebles")
+    if por_inmueble is not None:  # medida y efecto por inmueble (para la lista y la ficha); sin datos de hogares
+        db.merge(m.Parametro(clave=CLAVE_PLAN_INMUEBLES, valor={
+            str(r.id_inmueble): [r.regla, r.medida, r.nivel_despues,
+                                 None if pd.isna(r.puntaje_despues) else round(float(r.puntaje_despues), 1)]
+            for r in por_inmueble.itertuples(index=False)}))
     sembrar_seguimiento(db, plan.attrs.get("seguimiento_inicial", {}))
     db.commit()
     if directorio is not None:
