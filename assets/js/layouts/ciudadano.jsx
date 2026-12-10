@@ -12,6 +12,8 @@ import {
 // La simulación (GSAP, Framer Motion) solo se descarga cuando alguien la abre.
 const FireRiskSimulation = lazy(() =>
   import("../alerta/FireRiskSimulation.jsx").then((m) => ({ default: m.FireRiskSimulation })));
+const FloodSimulation = lazy(() =>
+  import("../alerta/FloodSimulation.jsx").then((m) => ({ default: m.FloodSimulation })));
 
 const NOMBRE_TIPO = { inundacion: "Inundación", deslizamiento: "Deslizamiento", incendio_forestal: "Incendio forestal" };
 const nombreTipo = (tipo) => NOMBRE_TIPO[tipo] ?? tipo ?? "Sin dato";
@@ -207,6 +209,7 @@ export function CiudadanoLayout({ user, onLogout, onUserChange }) {
   const [error, setError] = useState("");
   const aborto = useRef(null);
   const [simulando, setSimulando] = useState(false);
+  const [inundando, setInundando] = useState(false);
 
   async function enviar(event) {
     event.preventDefault();
@@ -276,6 +279,17 @@ export function CiudadanoLayout({ user, onLogout, onUserChange }) {
         {simulando && (
           <Suspense fallback={<p role="status">Cargando simulación…</p>}>
             <FireRiskSimulation isSimulationActive barrio={resultado?.barrio} onClose={() => setSimulando(false)} />
+          </Suspense>
+        )}
+        {/* Tiene su propio selector de barrio: no depende de la consulta. */}
+        <p style={{ marginTop: "0.75rem" }}>
+          <button type="button" className="boton" onClick={() => setInundando(true)}>
+            Simulación de inundación
+          </button>
+        </p>
+        {inundando && (
+          <Suspense fallback={<p role="status">Cargando simulación…</p>}>
+            <FloodSimulation onClose={() => setInundando(false)} />
           </Suspense>
         )}
       </section>

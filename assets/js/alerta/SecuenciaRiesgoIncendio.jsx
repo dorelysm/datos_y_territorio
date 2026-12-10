@@ -304,7 +304,7 @@ function Llamas({ animar }) {
 }
 
 // Edificio art déco: fachada escalonada con balcones curvos.
-function Edificio() {
+export function Edificio() {
   const azul = "#8FA3AD";
   const azulOscuro = "#5F7481";
   const crema = "#F3E7C6";
