@@ -1,34 +1,30 @@
-// Formulario reutilizable para registro e inicio de sesión.
-function fieldTemplate({ name, label, type = "text", ...attributes }) {
-  const extra = Object.entries(attributes)
-    .map(([key, value]) => `${key}="${value}"`)
-    .join(" ");
-
-  return `
-    <label for="${name}" class="solo-lector">${label}</label>
-    <input id="${name}" name="${name}" type="${type}" placeholder="${label}" required ${extra}>
-  `;
+// Formulario reutilizable de inicio de sesión, construido con el DOM (sin innerHTML).
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  Object.assign(node, props);
+  node.append(...children);
+  return node;
 }
 
-export function authForm({ title, fields, submitText, onSubmit, switchText, switchLink }) {
-  const view = document.createElement("div");
-  view.className = "caja";
-  view.innerHTML = `
-    <form class="tarjeta">
-      <h1>${title}</h1>
-      <div class="campos">${fields.map(fieldTemplate).join("")}</div>
-      <p class="error" role="alert"></p>
-      <button type="submit" class="boton">${submitText}</button>
-    </form>
-    <div class="cambiar">
-      <span>${switchText}</span>
-      <a class="boton" href="${switchLink.href}">${switchLink.text}</a>
-    </div>
-  `;
+function field({ name, label, type = "text", ...attributes }) {
+  const input = el("input", { id: name, name, type, required: true });
+  for (const [key, value] of Object.entries(attributes)) input.setAttribute(key, value);
+  return el("div", { className: "campo" }, el("label", { htmlFor: name }, label), input);
+}
 
-  const form = view.querySelector("form");
-  const error = view.querySelector(".error");
-  const button = form.querySelector("button");
+export function authForm({ title, fields, submitText, onSubmit }) {
+  const error = el("p", { className: "error" });
+  error.setAttribute("role", "alert");
+  const button = el("button", { type: "submit", className: "boton" }, submitText);
+  const form = el(
+    "form",
+    { className: "tarjeta" },
+    el("h1", {}, title),
+    el("div", { className: "campos" }, ...fields.map(field)),
+    error,
+    button,
+  );
+  const view = el("div", { className: "caja" }, form);
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();

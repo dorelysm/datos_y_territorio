@@ -66,3 +66,6 @@ docs/srs/content.zip
 
 # App de campo (Pear)
 campo/**/node_modules
+
+# Usuarios locales del servidor Node anterior (ya no existe)
+data/users.json

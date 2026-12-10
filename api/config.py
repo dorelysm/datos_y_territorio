@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = ""
     # Token de servicio del nodo central de campo (texto en claro; la API compara su SHA-256). Vacío = ingesta apagada.
     CAMPO_INGEST_TOKEN: str = ""
+    # Carpeta con index.html y assets/ (interfaz web). Vacío = raíz del repositorio.
+    FRONTEND_DIR: str = ""
 
     @property
     def es_prod(self) -> bool:

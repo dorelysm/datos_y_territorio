@@ -4,16 +4,18 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 
 import logging
+from pathlib import Path
 
 from cryptography.fernet import InvalidToken
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from api import bitacora
-from api.config import ConfigError, Settings, get_settings
+from api.config import RAIZ, ConfigError, Settings, get_settings
 from api.db import crear_esquema, crear_fabrica, crear_motor
 from api.modelos import Usuario
 from api.rutas import admin, auth, campo, capas, datos, inmuebles, parametros, plan, publico, seguimiento, usuarios, zonas
@@ -41,6 +43,29 @@ def crear_admin_inicial(fabrica, settings: Settings) -> bool:
 
 
 MAX_CARGA_BYTES = 150 * 1024 * 1024  # tope de todo el cuerpo de POST /api/admin/datos (7 archivos de 20 MB)
+
+
+CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; "
+       "frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+RUTAS_SIN_CSP = ("/docs", "/redoc", "/docs/oauth2-redirect", "/openapi.json")  # Swagger UI y ReDoc cargan scripts, estilos y fuentes de CDN
+
+
+def _montar_frontend(app: FastAPI, settings: Settings) -> None:
+    """Sirve index.html y assets/ si existen. Va al final: no tapa /api, /docs ni /openapi.json."""
+    carpeta = Path(settings.FRONTEND_DIR).resolve() if settings.FRONTEND_DIR else RAIZ
+    indice = carpeta / "index.html"
+    if not indice.is_file() or not (carpeta / "assets").is_dir():
+        return
+    app.mount("/assets", StaticFiles(directory=carpeta / "assets"), name="assets")
+
+    def interfaz(ruta: str):
+        # Solo existe un index.html fijo: ninguna parte de la ruta llega al sistema de archivos.
+        if ruta.startswith("api/") or ruta == "api":
+            return JSONResponse({"detail": "Not Found"}, status_code=404)
+        # Rutas desconocidas devuelven la página con 404 y la SPA muestra su pantalla de error.
+        return FileResponse(indice, status_code=200 if ruta in ("", "index.html") else 404)
+
+    app.add_api_route("/{ruta:path}", interfaz, methods=["GET", "HEAD"], include_in_schema=False)
 
 
 def _canario(settings: Settings) -> None:
@@ -85,6 +110,17 @@ def create_app(settings: Settings | None = None, *, crear_en_arranque: bool = Tr
                 return JSONResponse({"detail": "La carga supera el máximo de 150 MB."}, status_code=413)
         return await call_next(request)
 
+    @app.middleware("http")
+    async def cabeceras_seguridad(request: Request, call_next):
+        respuesta = await call_next(request)
+        ruta = request.url.path
+        if ruta not in RUTAS_SIN_CSP:
+            respuesta.headers["Content-Security-Policy"] = CSP
+        respuesta.headers["X-Content-Type-Options"] = "nosniff"
+        respuesta.headers["X-Frame-Options"] = "DENY"
+        respuesta.headers["Referrer-Policy"] = "same-origin"
+        return respuesta
+
     @app.exception_handler(ConfigError)
     @app.exception_handler(InvalidToken)
     async def error_de_configuracion(request: Request, exc: Exception):
@@ -100,6 +136,7 @@ def create_app(settings: Settings | None = None, *, crear_en_arranque: bool = Tr
         app.include_router(modulo.router)
     app.include_router(campo.router_asignaciones)
     app.include_router(campo.router)
+    _montar_frontend(app, settings)
     return app
 
 
