@@ -80,7 +80,7 @@ Este plan reúne todo lo necesario para terminar "Datos y territorio" en los dos
 | ID | Tarea | Requisitos | Prioridad | Depende de | Responsable | Estado |
 |---|---|---|---|---|---|---|
 | T-36 | Diseñar las pantallas de la interfaz (pendiente en `idea.md` §11) | NFR-011, NFR-012 | Debería | T-25 | por asignar | [ ] |
-| T-37 | Mostrar el mapa de amenaza e inmuebles (Leaflet y OpenStreetMap) | FR-015 | Debe | T-26, T-36 | por asignar | [ ] |
+| T-37 | Mostrar el mapa de amenaza e inmuebles (Leaflet y OpenStreetMap) | FR-015 | Debe | T-26, T-36 | dorelysm | [x] |
 | T-38 | Mostrar la capa de eventos históricos y el calor por zona | FR-016 | Debería | T-37 | por asignar | [ ] |
 | T-39 | Mostrar la lista priorizada con filtros por localidad, barrio, zona y tipo de amenaza | FR-017 | Debe | T-25, T-36 | por asignar | [ ] |
 | T-40 | Mostrar la ficha del inmueble | FR-018 | Debe | T-25, T-36 | por asignar | [ ] |

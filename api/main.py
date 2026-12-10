@@ -44,7 +44,7 @@ def crear_admin_inicial(fabrica, settings: Settings) -> bool:
 MAX_CARGA_BYTES = 150 * 1024 * 1024  # tope de todo el cuerpo de POST /api/admin/datos (7 archivos de 20 MB)
 
 
-CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; "
+CSP = ("default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self'; script-src 'self'; connect-src 'self'; "
        "frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
 RUTAS_SIN_CSP = ("/docs", "/redoc", "/docs/oauth2-redirect", "/openapi.json")  # Swagger UI y ReDoc cargan scripts, estilos y fuentes de CDN
 

@@ -366,20 +366,188 @@ body.pagina-admin app .contenido {
   position: relative;
   z-index: 1;
   flex: 1;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
+  padding: 0.5rem;
+  overflow: hidden;
   border: 3px solid var(--colina);
   border-radius: 2rem;
   background: var(--panel);
 }
 
-.mapa p {
+.mapa-contenido {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-height: 0;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-size: 0.8125rem;
+  color: var(--texto-input);
+}
+
+/* El mapa necesita una altura explícita: se reparte lo que sobra, con un mínimo para móvil. */
+.mapa-marco {
+  position: relative;
+  flex: 1;
+  min-height: 14rem;
+  border-radius: 1.25rem;
+  overflow: hidden;
+}
+
+.mapa-lienzo {
+  position: absolute;
+  inset: 0;
+  background: var(--beige);
+}
+
+.mapa-lienzo:focus-visible {
+  outline: 3px solid var(--vinotinto);
+  outline-offset: -3px;
+}
+
+.mapa-estado {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 1rem;
+  background: rgba(242, 227, 179, 0.85);
   font-family: "Artisual Deco", Georgia, serif;
-  font-size: 1.25rem;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  opacity: 0.55;
+  font-size: 1.05rem;
+  letter-spacing: 0.1em;
+  text-align: center;
+}
+
+.mapa-estado-error {
+  color: var(--vinotinto-oscuro);
+}
+
+.mapa-aviso {
+  margin: 0;
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  background: var(--beige);
+  color: var(--vinotinto-oscuro);
+}
+
+.mapa-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  background: var(--beige);
+}
+
+.mapa-leyenda ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mapa-leyenda li {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.mapa-leyenda-titulo {
+  font-weight: 700;
+}
+
+.mapa-leyenda .muestra {
+  display: inline-block;
+  width: 1rem;
+  height: 0.7rem;
+  border: 1px solid var(--texto-input);
+}
+
+.mapa-leyenda .muestra.linea {
+  height: 0;
+  border-width: 3px 0 0;
+}
+
+.mapa-leyenda .muestra.punto {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--texto-input);
+}
+
+.mapa-tabla {
+  border-radius: 6px;
+  background: var(--beige);
+}
+
+.mapa-tabla summary {
+  padding: 0.35rem 0.6rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mapa-tabla summary:focus-visible,
+.mapa-tabla-scroll:focus-visible {
+  outline: 2px solid var(--vinotinto);
+  outline-offset: 2px;
+}
+
+.mapa-tabla-scroll {
+  max-height: 28svh;
+  overflow: auto;
+  padding: 0 0.6rem 0.5rem;
+}
+
+.mapa-tabla table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.mapa-tabla caption {
+  padding: 0.25rem 0;
+  text-align: left;
+}
+
+.mapa-tabla th,
+.mapa-tabla td {
+  padding: 0.2rem 0.5rem;
+  border-bottom: 1px solid var(--colina);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.mapa-tabla thead th {
+  position: sticky;
+  top: 0;
+  background: var(--beige);
+}
+
+.mapa-popup {
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-size: 0.8125rem;
+  color: #222;
+}
+
+.leaflet-popup-content .mapa-popup p {
+  margin: 0.15rem 0 0;
+}
+
+.mapa-popup-etiqueta {
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaflet-fade-anim .leaflet-tile,
+  .leaflet-zoom-anim .leaflet-zoom-animated {
+    transition: none !important;
+  }
 }
 
 .tablero-edificio {
