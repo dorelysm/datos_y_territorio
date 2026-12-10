@@ -34,6 +34,16 @@ SISTEMA = (
 MENSAJE_SIN_RESPUESTA = "No pude completar la consulta con las herramientas disponibles. Intenta con una pregunta más concreta."
 
 
+def _texto(contenido) -> str:
+    """`content` puede ser texto, None o una lista de partes ({"type": "text", "text": ...})."""
+    if isinstance(contenido, str):
+        return contenido.strip()
+    if isinstance(contenido, list):
+        partes = [p if isinstance(p, str) else (p.get("text") if isinstance(p, dict) else None) for p in contenido]
+        return "".join(p for p in partes if isinstance(p, str)).strip()
+    return ""
+
+
 def _recortar(resultado: dict) -> str:
     texto = json.dumps(resultado, ensure_ascii=False, default=str)
     if len(texto) > MAX_BYTES_RESULTADO:
@@ -101,9 +111,11 @@ def preguntar(pregunta: str, db: Session | None, settings: Settings, transporte:
             llamadas = [] if sin_herramientas else (msg.get("tool_calls") or [])
             llamadas = [ll for ll in llamadas if isinstance(ll, dict)][:cupo_llamadas]  # las demás no se ejecutan
             if not llamadas:
-                respuesta = (msg.get("content") or "").strip() or None
+                respuesta = _texto(msg.get("content")) or None
+                if respuesta and msg.get("_finish_reason") == "length":
+                    respuesta += " (La respuesta se cortó por límite de longitud; pide una versión más corta.)"
                 break
-            mensajes.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": llamadas})
+            mensajes.append({"role": "assistant", "content": _texto(msg.get("content")), "tool_calls": llamadas})
             for ll in llamadas:
                 fn = ll.get("function") if isinstance(ll.get("function"), dict) else {}
                 nombre = str(fn.get("name") or "")

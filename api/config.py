@@ -111,6 +111,8 @@ class Settings(BaseSettings):
                 problemas.append("DATABASE_URL (clave de desarrollo)")
             if any(h in o.lower() for o in self.origenes_cors for h in ("localhost", "127.0.0.1")):
                 problemas.append("CORS_ORIGINS (no puede incluir localhost)")
+            if self.QVAC_BASE_URL.strip() and not self.QVAC_BASE_URL.strip().lower().startswith("https://"):
+                problemas.append("QVAC_BASE_URL (debe usar https)")
             if self.CAMPO_INGEST_TOKEN and len(self.CAMPO_INGEST_TOKEN) < 32:
                 problemas.append("CAMPO_INGEST_TOKEN (mínimo 32 caracteres)")
             if problemas:

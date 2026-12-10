@@ -199,6 +199,16 @@ Requiere el contenedor `db` levantado y la base `territorio_test` creada. Desde 
 - Las pruebas cargan `data/processed`, así que ese directorio debe existir.
 - Pueden tardar varios minutos.
 
+## Probar el servidor QVAC real
+
+Atlas usa el servidor QVAC de la organización (`QVAC_BASE_URL`, `QVAC_API_KEY` y, si hace falta, `QVAC_CA_BUNDLE` en el `.env`; en producción la URL debe ser `https`). Para comprobar que responde y acepta tool calls, ejecuta a mano desde la raíz:
+
+```powershell
+.venv\Scripts\python scripts\probar_qvac.py
+```
+
+La sonda usa el mismo cliente que Atlas y solo envía preguntas sintéticas (ningún dato del proyecto). Prueba la lista de modelos, un chat simple, un chat con una herramienta de mentira (y la respuesta tras devolverle el resultado) y un chat sin `tools`. Imprime estado, modelo, latencia, `finish_reason` y el tipo de error, nunca la clave. Sale con código 0 solo si el chat simple y el de la herramienta funcionan.
+
 ## Endpoints
 
 Roles: **público** = sin sesión. **Cualquiera con sesión** = cualquier usuario autenticado. Los métodos que cambian datos con sesión exigen `X-CSRF-Token`.
