@@ -94,8 +94,11 @@ def create_app(settings: Settings | None = None, *, crear_en_arranque: bool = Tr
         yield
         motor.dispose()
 
+    # En producción no se publica la documentación interactiva (/docs, /redoc, /openapi.json).
+    docs = {} if not settings.es_prod else {"docs_url": None, "redoc_url": None, "openapi_url": None}
     app = FastAPI(title="Territorio Previene API", version="0.1.0", lifespan=ciclo,
-                  description="API de prevención del riesgo. Cada endpoint indica en su descripción el rol que exige.")
+                  description="API de prevención del riesgo. Cada endpoint indica en su descripción el rol que exige.",
+                  **docs)
     app.state.settings, app.state.motor, app.state.fabrica = settings, motor, fabrica
 
     @app.middleware("http")
