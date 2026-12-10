@@ -1,0 +1,30 @@
+{
+  "name": "central-campo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nodo central de la app de campo: indexador P2P, invitaciones, ingesta a la API y Hyperdrive de capas públicas",
+  "main": "nodo.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "campo-central": "index.js"
+  },
+  "scripts": {
+    "test": "node scripts/ejecutar-pruebas.js"
+  },
+  "dependencies": {
+    "b4a": "1.9.1",
+    "blind-pairing": "2.3.1",
+    "corestore": "7.16.1",
+    "hyperdrive": "13.3.4",
+    "hyperswarm": "4.17.2",
+    "nucleo-campo": "file:../nucleo",
+    "z32": "1.1.0"
+  },
+  "devDependencies": {
+    "brittle": "4.6.1",
+    "hyperdht": "6.37.0"
+  }
+}
