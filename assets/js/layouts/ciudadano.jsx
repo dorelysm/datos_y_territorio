@@ -8,6 +8,7 @@ import {
   consultarDireccion, guardarPerfilCiudadano, marcarNotificacionLeida, obtenerNotificaciones,
   obtenerPerfilCiudadano,
 } from "../services/api.js";
+import { IMG_NORMAL, registrarConsulta } from "../alerta/regano/contador.js";
 
 // La simulación (GSAP, Framer Motion) solo se descarga cuando alguien la abre.
 const FireRiskSimulation = lazy(() =>
@@ -20,10 +21,6 @@ const SedimentSimulation = lazy(() =>
 const NOMBRE_TIPO = { inundacion: "Inundación", deslizamiento: "Deslizamiento", incendio_forestal: "Incendio forestal" };
 const nombreTipo = (tipo) => NOMBRE_TIPO[tipo] ?? tipo ?? "Sin dato";
 const nombreNivel = (nivel) => (nivel ? nivel.charAt(0).toUpperCase() + nivel.slice(1) : "Sin dato");
-
-// Solo se ofrece la simulación si la dirección o el barrio consultado registra incendio forestal.
-const tieneRiesgoIncendio = (r) =>
-  r.tipo_amenaza === "incendio_forestal" || r.resumen_barrio?.some((f) => f.tipo_amenaza === "incendio_forestal");
 
 function Recomendaciones({ lista }) {
   if (!lista?.length) return null;
@@ -222,6 +219,7 @@ export function CiudadanoLayout({ user, onLogout, onUserChange }) {
       setError("Escribe al menos 3 caracteres.");
       return;
     }
+    registrarConsulta(); // sin sesión, a la quinta sale el regaño
     aborto.current?.abort();
     aborto.current = new AbortController();
     setError("");
@@ -256,6 +254,22 @@ export function CiudadanoLayout({ user, onLogout, onUserChange }) {
         </p>
       </header>
 
+      {!user && (
+        <aside className="regano-tarjeta regano-fija" aria-label="Consulta con responsabilidad">
+          <div className="regano-ave">
+            <div className="regano-cuerpo">
+              <img className="regano-img" src={IMG_NORMAL} alt="Teru, el ave mascota" />
+            </div>
+          </div>
+          <div className="regano-contenido">
+            <h2 className="regano-titulo">¿Estás buscando algo o alguien?</h2>
+            <p className="regano-parrafo">
+              Aunque sean datos públicos, detrás hay personas que podrían estar en condición de vulnerabilidad.
+            </p>
+          </div>
+        </aside>
+      )}
+
       <section className="ciudadano-bloque" aria-labelledby="ciudadano-consulta">
         <h2 id="ciudadano-consulta">Consulta por dirección o barrio</h2>
         <form className="ciudadano-form" onSubmit={enviar}>
@@ -272,13 +286,11 @@ export function CiudadanoLayout({ user, onLogout, onUserChange }) {
           {error && <p className="ciudadano-error">{error}</p>}
           {resultado && <Resultado r={resultado} />}
         </div>
-        {resultado && tieneRiesgoIncendio(resultado) && (
-          <p>
-            <button type="button" className="boton" onClick={() => setSimulando(true)}>
-              Simulación de incendio
-            </button>
-          </p>
-        )}
+        <p style={{ marginTop: "0.75rem" }}>
+          <button type="button" className="boton" onClick={() => setSimulando(true)}>
+            Simulación de incendio
+          </button>
+        </p>
         {simulando && (
           <Suspense fallback={<p role="status">Cargando simulación…</p>}>
             <FireRiskSimulation isSimulationActive barrio={resultado?.barrio} onClose={() => setSimulando(false)} />

@@ -1,0 +1,36 @@
+<!-- Tarjeta de regaño. LOS TEXTOS SE CAMBIAN AQUÍ. -->
+<dialog class="regano" role="alertdialog" aria-modal="true" aria-live="assertive"
+  aria-labelledby="regano-titulo" aria-describedby="regano-texto">
+  <div class="regano-tarjeta">
+    <div class="regano-ave">
+      <div class="regano-cuerpo">
+        <img class="regano-img regano-img-antes" data-img="normal" alt="">
+        <img class="regano-img regano-img-despues" data-img="regano" alt="Teru regañando">
+        <!-- Líneas de enojo junto a la cabeza -->
+        <svg class="regano-enojo" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M8 14 3 5M19 11V1M30 15 37 7" />
+        </svg>
+      </div>
+    </div>
+
+    <div class="regano-contenido">
+      <div class="regano-textos">
+        <!-- Lo que se ve al abrir -->
+        <div class="regano-antes" aria-hidden="true">
+          <p class="regano-titulo">¿Estás buscando algo o alguien?</p>
+          <p class="regano-parrafo">Aunque sean datos públicos, detrás hay personas que podrían estar en condición de vulnerabilidad.</p>
+        </div>
+        <!-- El regaño. data-total muestra cuántas consultas van. -->
+        <div class="regano-despues">
+          <h2 class="regano-titulo" id="regano-titulo">¡Oye, ya van <span data-total>5</span> consultas!</h2>
+          <p class="regano-parrafo" id="regano-texto">Te lo dije: aunque sean datos públicos, detrás hay personas que podrían estar en condición de vulnerabilidad. Si de verdad necesitas esta información, inicia sesión y hazlo con responsabilidad.</p>
+        </div>
+      </div>
+
+      <div class="regano-botones">
+        <button type="button" class="regano-boton regano-primario" data-accion="ingresar">Iniciar sesión</button>
+        <button type="button" class="regano-boton regano-secundario" data-accion="entendido">Entendido</button>
+      </div>
+    </div>
+  </div>
+</dialog>

@@ -10,6 +10,7 @@ import { CiudadanoLayout } from "./layouts/ciudadano.jsx";
 import { NotFoundLayout } from "./layouts/notFound.jsx";
 import { Splash } from "./components/splash.jsx";
 import { logout, yo } from "./services/api.js";
+import { marcarSesion } from "./alerta/regano/contador.js";
 
 const STAR_MS = 1200;
 // Cualquier otra dirección muestra el error 404 (se ignora la parte de consulta ?a=b).
@@ -38,6 +39,9 @@ function App() {
   const previousView = useRef(null);
   // Lo escrito en el formulario, para no perderlo al re-renderizar.
   const drafts = useRef({});
+
+  // Con sesión iniciada, el contador de consultas anónimas vuelve a 0.
+  useEffect(() => marcarSesion(Boolean(user)), [user]);
 
   useEffect(() => {
     let cancelled = false;

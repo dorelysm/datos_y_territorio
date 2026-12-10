@@ -20,13 +20,11 @@ const escenaEn = (segundo: number) => INICIOS.filter((inicio) => segundo >= inic
 interface Props {
   /** Contenido del cuadrado final. También se puede pasar como children. */
   planContent?: ReactNode;
-  /** Reemplaza el texto pequeño del cuadrado final. */
-  notaPlan?: string;
   children?: ReactNode;
   onClose?: () => void;
 }
 
-export function SecuenciaInundacionBarrios({ planContent, notaPlan, children, onClose }: Props) {
+export function SecuenciaInundacionBarrios({ planContent, children, onClose }: Props) {
   const [barrioId, setBarrioId] = useState<BarrioId>("la-playa");
   const [iniciada, setIniciada] = useState(false);
   const [pausada, setPausada] = useState(false);
@@ -189,7 +187,7 @@ export function SecuenciaInundacionBarrios({ planContent, notaPlan, children, on
         {numero === 3 && <Escena3 />}
         {numero === 4 && <Escena4 barrio={barrio.nombre} onResponder={responder} />}
         {numero === 5 && <Escena5 barrio={barrio.nombre} respuesta={respuesta} />}
-        {numero === 6 && <Escena6 barrio={barrio.nombre} nota={notaPlan}>{planContent ?? children}</Escena6>}
+        {numero === 6 && <Escena6 barrio={barrio.nombre}>{planContent ?? children}</Escena6>}
 
         <div className="absolute left-[2cqw] top-[2cqh] z-20 rounded-full px-[2cqmin] py-[1cqmin]" style={{ background: C.amarillo }}>
           <img src="/assets/images/logo.png" alt="Datos & Territorios" className="w-[24cqmin]" />

@@ -8,6 +8,7 @@ import check from "../components/sounds/check.js";
 import { retumbo, pitidos } from "./sonidos.js";
 import { crearAudio, pop } from "./audioIncendio.js";
 import teru from "../../images/teru-incendio.png";
+import { FolletoPlan } from "./FolletoPlan.jsx";
 
 // Paleta de la serie "Datos & Territorios".
 const C = { granate: "#7A1F1F", ocre: "#C8962B", amarillo: "#FBE38E", arena: "#D9B860", alerta: "#C62828" };
@@ -192,12 +193,13 @@ export function SecuenciaRiesgoIncendio({ barrio, onClose, onVerPlan }) {
             <motion.button
               type="button"
               onClick={() => onVerPlan?.()}
-              className="flex h-[55vh] w-[82vw] cursor-pointer items-center justify-center rounded-3xl border-[8px] p-8 text-center text-4xl uppercase leading-tight md:h-[400px] md:w-[600px] md:text-6xl"
+              aria-label="Plan de prevención"
+              className="flex h-[62vh] w-[82vw] cursor-pointer items-center justify-center rounded-3xl border-[8px] p-3 md:w-[420px]"
               style={{ background: C.amarillo, borderColor: C.granate }}
               animate={sinMovimiento ? { scale: 1 } : { scale: [1, 1.03, 1] }}
               transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
             >
-              Espacio de plan de prevención
+              <FolletoPlan />
             </motion.button>
           </motion.div>
         </div>

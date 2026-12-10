@@ -195,7 +195,7 @@ export function Escena5({ barrio, respuesta }: { barrio: string; respuesta: Resp
 }
 
 /** Espacio reservado para el plan: se rellena con `children`. */
-export function CuadradoPlan({ barrio, nota, children }: { barrio: string; nota?: string; children?: ReactNode }) {
+export function CuadradoPlan({ barrio, children }: { barrio: string; children?: ReactNode }) {
   return (
     <motion.section
       aria-label="Plan de prevención"
@@ -209,17 +209,17 @@ export function CuadradoPlan({ barrio, nota, children }: { barrio: string; nota?
       {children ?? (
         <>
           <h2 className="leading-tight" style={letra(22, 6.6, 46)}>Espacio de plan de prevención</h2>
-          <p className="mt-[2cqmin] font-texto normal-case" style={letra(12, 2.8, 18)}>{nota ?? `Plan de gestión del riesgo – ${barrio}`}</p>
+          <p className="mt-[2cqmin] font-texto normal-case" style={letra(12, 2.8, 18)}>Plan de gestión del riesgo – {barrio}</p>
         </>
       )}
     </motion.section>
   );
 }
 
-export function Escena6({ barrio, nota, children }: { barrio: string; nota?: string; children?: ReactNode }) {
+export function Escena6({ barrio, children }: { barrio: string; children?: ReactNode }) {
   return (
     <div className="absolute inset-0 z-10 flex items-center justify-center pt-[8cqh]">
-      <CuadradoPlan barrio={barrio} nota={nota}>{children}</CuadradoPlan>
+      <CuadradoPlan barrio={barrio}>{children}</CuadradoPlan>
     </div>
   );
 }
