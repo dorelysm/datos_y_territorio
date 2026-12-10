@@ -14,6 +14,15 @@ export function LoginLayout({ draft, message, starring, onSuccess }) {
   const [registro, setRegistro] = useState(false);
   return (
     <div className="login-pila">
+    <section className="login-descripcion" aria-labelledby="login-descripcion-titulo">
+      <h2 id="login-descripcion-titulo">Datos y Territorios</h2>
+      <p>
+        Ayuda a prevenir desastres por inundaciones, deslizamientos e incendios forestales en Barranquilla. Calcula
+        el riesgo de cada vivienda con datos de amenaza, vivienda, hogares y eventos, prioriza las zonas y propone
+        un plan de prevención con metas y costos.
+      </p>
+      <p className="login-descripcion-nota">Los datos de esta demostración son sintéticos.</p>
+    </section>
     <AuthForm
       title="INGRESA"
       fields={fields}

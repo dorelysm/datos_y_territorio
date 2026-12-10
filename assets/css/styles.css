@@ -1419,6 +1419,31 @@ h1 {
   max-width: 420px;
 }
 
+.login-descripcion {
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 6px;
+  background: var(--amarillo-claro);
+  color: var(--vinotinto-oscuro);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.login-descripcion h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.login-descripcion p {
+  margin: 0;
+}
+
+.login-descripcion .login-descripcion-nota {
+  margin-top: 0.3rem;
+  font-size: 0.75rem;
+  font-style: italic;
+}
+
 .enlace-ciudadano {
   margin-top: 1rem;
   text-align: center;
