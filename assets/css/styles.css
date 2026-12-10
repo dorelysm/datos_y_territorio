@@ -1,0 +1,263 @@
+@font-face {
+  font-family: "Artisual Deco";
+  src: url("/assets/fonts/artisual-deco.otf") format("opentype");
+  font-display: swap;
+}
+
+:root {
+  --vinotinto: #782722;
+  --vinotinto-oscuro: #5f1e1a;
+  --vinotinto-suave: #8a4c45;
+  --mostaza: #a88f2c;
+  --crema: #ebd47a;
+  --amarillo-claro: #f5df91;
+  --texto-input: #4a1814;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  color: var(--vinotinto);
+}
+
+app {
+  display: block;
+  min-height: 100svh;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+/* ===== Fondo: vinotinto arriba, crema abajo ===== */
+.fondo {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(var(--vinotinto) 48%, var(--crema) 48%);
+}
+
+/* ===== Baldosas movedizas ===== */
+.baldosas {
+  --diagonal: 52px;
+  --recorrido: 14px;
+  position: absolute;
+  top: 48%;
+  left: 0;
+  display: flex;
+  transform: translateY(-50%);
+  padding: var(--recorrido) 0;
+}
+
+.baldosa {
+  flex: none;
+  display: grid;
+  place-items: center;
+  /* cada rombo se monta un poco sobre el anterior */
+  width: calc(var(--diagonal) * 0.75);
+  height: var(--diagonal);
+  animation: subir-y-bajar 2.4s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -0.3s);
+}
+
+.baldosa::before {
+  content: "";
+  flex: none;
+  /* lado de un cuadrado cuya diagonal es --diagonal */
+  width: calc(var(--diagonal) * 0.707);
+  height: calc(var(--diagonal) * 0.707);
+  background: var(--mostaza);
+  border: 2px solid var(--amarillo-claro);
+  transform: rotate(45deg);
+}
+
+.baldosa:nth-child(even)::before {
+  background: var(--vinotinto-suave);
+}
+
+@keyframes subir-y-bajar {
+  from { translate: 0 calc(var(--recorrido) * -1); }
+  to   { translate: 0 var(--recorrido); }
+}
+
+/* ===== Edificio ===== */
+.edificio {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  width: min(32svh, 80vw);
+  height: min(32svh, 80vw);
+  object-fit: contain;
+  object-position: bottom;
+  transform: translateX(-22%);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ===== Contenido ===== */
+.contenido {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  min-height: 100svh;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem 1.25rem 34svh;
+}
+
+.caja {
+  width: 100%;
+  max-width: 420px;
+  animation: entrar 0.5s ease-out both;
+}
+
+.tarjeta {
+  background: var(--amarillo-claro);
+  border-radius: 2rem;
+  padding: 1.75rem;
+  box-shadow: 0 4px 14px rgba(60, 20, 15, 0.16);
+}
+
+h1 {
+  font-family: "Artisual Deco", Georgia, serif;
+  font-size: 2rem;
+  font-weight: normal;
+  letter-spacing: 0.12em;
+  text-align: center;
+  margin-bottom: 1.25rem;
+}
+
+.campos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.campos input {
+  width: 100%;
+  height: 2.5rem;
+  padding: 0 1.25rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--crema);
+  color: var(--texto-input);
+  font: inherit;
+  font-size: 0.875rem;
+  outline: none;
+}
+
+.campos input::placeholder {
+  color: rgba(120, 39, 34, 0.75);
+}
+
+.campos input:focus-visible,
+.boton:focus-visible {
+  outline: 2px solid var(--vinotinto);
+  outline-offset: 2px;
+}
+
+.error {
+  min-height: 1.25rem;
+  margin: 0.5rem 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.boton {
+  display: inline-block;
+  border: none;
+  border-radius: 999px;
+  padding: 0.5rem 1.25rem;
+  background: var(--vinotinto);
+  color: var(--amarillo-claro);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.boton:hover {
+  background: var(--vinotinto-oscuro);
+}
+
+.boton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.tarjeta > .boton {
+  display: block;
+  width: 100%;
+  height: 2.5rem;
+}
+
+.cambiar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 0.5rem 0.5rem 0.5rem 1.25rem;
+  border-radius: 999px;
+  background: var(--amarillo-claro);
+  font-size: 0.875rem;
+}
+
+.nombre {
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.detalle {
+  margin: 0.75rem 0 1.25rem;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+@keyframes entrar {
+  from { opacity: 0; transform: translateX(3rem); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@media (min-width: 768px) {
+  .baldosas {
+    --diagonal: 84px;
+    --recorrido: 20px;
+  }
+
+  .edificio {
+    width: min(100svh, 70vw);
+    height: min(100svh, 70vw);
+    transform: translateX(-24%);
+  }
+
+  .contenido {
+    margin-left: 35vw;
+    align-items: center;
+    padding: 2.5rem 2rem;
+  }
+}
+
+/* Respeta la opción "reducir movimiento" del sistema */
+@media (prefers-reduced-motion: reduce) {
+  .baldosa,
+  .caja {
+    animation: none;
+  }
+}
