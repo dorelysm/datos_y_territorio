@@ -69,3 +69,6 @@ campo/**/node_modules
 
 # Usuarios locales del servidor Node anterior (ya no existe)
 data/users.json
+
+# --- Nodo central de campo (datos locales: llaves, almacenes, cursor) ---
+campo/**/datos-central/
