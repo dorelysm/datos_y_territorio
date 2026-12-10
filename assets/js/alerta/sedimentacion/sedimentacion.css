@@ -1,0 +1,108 @@
+.sed {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px;
+  box-sizing: border-box;
+  background: #2e1210;
+  font-family: var(--fuente-deco);
+}
+
+.sed-lienzo {
+  width: min(1280px, 100%, calc((100vh - 90px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.sed-lienzo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sed-titulo {
+  margin: 0;
+  text-align: center;
+  color: #7a1f1f;
+  font-family: var(--fuente-deco);
+  font-size: 64px;
+  line-height: 1.1;
+}
+
+.sed-linea {
+  display: block;
+  white-space: nowrap;
+}
+
+.sed-mascara {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.sed-mascara > span {
+  display: inline-block;
+}
+
+.sed-botones {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 40px;
+}
+
+.sed-pildora {
+  border: 4px solid #7a1f1f;
+  border-radius: 999px;
+  padding: 12px 34px;
+  font-family: var(--fuente-deco);
+  font-size: 32px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+button.sed-pildora {
+  cursor: pointer;
+}
+
+button.sed-pildora[aria-pressed="true"] {
+  outline: 6px solid #f5e08a;
+}
+
+.sed-pregunta { background: #e9b93f; border-color: #e9b93f; color: #4a1010; }
+.sed-vino { background: #7a1f1f; color: #fff; }
+.sed-rosada { background: #ffd6dc; color: #7a1f1f; }
+
+.sed-controles {
+  display: flex;
+  width: min(640px, 100%);
+  align-items: center;
+  gap: 12px;
+  color: #f5e08a;
+}
+
+.sed-controles button {
+  min-width: 130px;
+  cursor: pointer;
+  border: 2px solid #c99a2e;
+  border-radius: 999px;
+  background: #f5e08a;
+  padding: 8px 16px;
+  color: #7a1f1f;
+  font-family: var(--fuente-deco);
+  font-size: 18px;
+}
+
+.sed-controles input {
+  flex: 1;
+  accent-color: #c99a2e;
+}
+
+.sed-controles span {
+  min-width: 3.5em;
+  font-family: var(--fuente-texto);
+}

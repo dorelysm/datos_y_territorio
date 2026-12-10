@@ -5,7 +5,7 @@ import { SecuenciaInundacionBarrios } from "./inundacion/SecuenciaInundacionBarr
 export function FloodSimulation({ onClose }) {
   return (
     <VentanaSimulacion etiqueta="Simulación de riesgo de inundación" onClose={onClose}>
-      <SecuenciaInundacionBarrios onClose={onClose} />
+      <SecuenciaInundacionBarrios onClose={onClose} notaPlan="incendio-alert" />
     </VentanaSimulacion>
   );
 }
