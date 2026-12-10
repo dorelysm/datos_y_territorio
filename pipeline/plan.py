@@ -25,6 +25,9 @@ logger = logging.getLogger(__name__)
 
 RAIZ = Path(__file__).resolve().parents[1]
 DIR_PROCESADOS = RAIZ / "data" / "processed"
+# Las salidas van a data/salidas, no a data/processed: esa carpeta es la entrada de api.carga (y de las
+# pruebas), y unos resultados ahí se cargarían como si fueran datos.
+DIR_SALIDAS = RAIZ / "data" / "salidas"
 COSTOS_CSV = RAIZ / "data" / "raw" / "costos_referencia.csv"
 
 # ---- Constantes del método --------------------------------------------------------------
@@ -164,15 +167,26 @@ def aplicar_efectos(pl: pd.DataFrame, regla: pd.Series, califica: pd.Series, w1:
     return out
 
 
-def prioridad_zona(pl: pd.DataFrame) -> pd.Series:
-    """Σ(puntaje × (1 + vulnerables/personas)) de los inmuebles críticos y altos + 10 × eventos normalizados (0..1)."""
+VERSION_RESUMEN = 2  # 2: justificación y población por zona
+
+
+def componentes_prioridad(pl: pd.DataFrame) -> pd.DataFrame:
+    """Componentes de la prioridad por zona (índice id_zona): `riesgo_ponderado` = Σ(puntaje × (1 + vulnerables/personas))
+    de los inmuebles críticos y altos; `eventos`; `aporte_eventos` = 10 × eventos normalizados (0..1); `prioridad` (suma)."""
     ca = pl[pl["nivel"].isin(["crítico", "alto"])]
     pers = ca["num_personas"].fillna(0)
     peso = 1.0 + np.divide(ca["vulnerables"].fillna(0), pers, out=np.zeros(len(ca)), where=pers.to_numpy() > 0)
     base = (ca["puntaje"] * peso).groupby(ca["id_zona"]).sum().reindex(pl["id_zona"].unique()).fillna(0.0)
     ev = pl.groupby("id_zona")["n_eventos_zona"].first().reindex(base.index).fillna(0.0)
     norm = ev / ev.max() if ev.max() > 0 else ev * 0.0
-    return (base + PESO_EVENTOS_PRIORIDAD * norm).rename("prioridad")
+    out = pd.DataFrame({"riesgo_ponderado": base, "eventos": ev, "aporte_eventos": PESO_EVENTOS_PRIORIDAD * norm})
+    out["prioridad"] = out["riesgo_ponderado"] + out["aporte_eventos"]
+    return out
+
+
+def prioridad_zona(pl: pd.DataFrame) -> pd.Series:
+    """Σ(puntaje × (1 + vulnerables/personas)) de los inmuebles críticos y altos + 10 × eventos normalizados (0..1)."""
+    return componentes_prioridad(pl)["prioridad"].rename("prioridad")
 
 
 # ---- Costos y geometría ----------------------------------------------------------------------
@@ -261,8 +275,14 @@ def calcular_desde_datos(df: pd.DataFrame, inm: pd.DataFrame, hog: pd.DataFrame,
         v = h[["menores_5", "adultos_mayores", "personas_discapacidad"]].apply(pd.to_numeric, errors="coerce").fillna(0).sum(axis=1)
         h["vul"] = np.minimum(v, pd.to_numeric(h["num_personas"], errors="coerce").fillna(v))
         pl["vulnerables"] = h.groupby("id_inmueble")["vul"].sum().reindex(pl.index).fillna(0.0)
+        cats = h[["menores_5", "adultos_mayores", "personas_discapacidad"]].apply(pd.to_numeric, errors="coerce").fillna(0)
+        cats["id_inmueble"] = h["id_inmueble"]
+        for k, ag in cats.groupby("id_inmueble")[["menores_5", "adultos_mayores", "personas_discapacidad"]].sum().items():
+            pl[k] = ag.reindex(pl.index).fillna(0.0)
     else:
         pl["vulnerables"] = 0.0
+        for k in ("menores_5", "adultos_mayores", "personas_discapacidad"):
+            pl[k] = 0.0
     pl["num_personas"] = pl["num_personas"].fillna(0)
 
     califica = zonas_que_califican(pl)
@@ -282,7 +302,8 @@ def calcular_desde_datos(df: pd.DataFrame, inm: pd.DataFrame, hog: pd.DataFrame,
     pl["pers_prot"] = pl["num_personas"].where(pl["protegido"], 0)
     pl["vul_prot"] = pl["vulnerables"].where(pl["protegido"], 0)
 
-    prior = prioridad_zona(pl)
+    comp = componentes_prioridad(pl)
+    prior = comp["prioridad"]
     orden_zonas = prior.sort_values(ascending=False, kind="stable").index.tolist()
     rango = {z: i + 1 for i, z in enumerate(orden_zonas)}
 
@@ -322,7 +343,7 @@ def calcular_desde_datos(df: pd.DataFrame, inm: pd.DataFrame, hog: pd.DataFrame,
     plan.attrs["inmuebles"] = pl.reset_index()[["id_inmueble", "id_zona", "regla", "medida", "nivel", "nivel_despues",
                                                 "puntaje", "puntaje_despues"]]
     plan.attrs["resumen"] = _resumen(plan, pl, prior, rango, obra, fam_zona, califica, meta, costos,
-                                     time.perf_counter() - t0)
+                                     time.perf_counter() - t0, comp)
     res = plan.attrs["resumen"]
     ca0 = pl["nivel"].isin(["crítico", "alto"])
     prot_s = ca0 & ~ef_sens["nivel_despues"].isin(["crítico", "alto"])
@@ -341,7 +362,7 @@ def calcular_desde_datos(df: pd.DataFrame, inm: pd.DataFrame, hog: pd.DataFrame,
     return plan
 
 
-def _resumen(plan, pl, prior, rango, obra, fam_zona, califica, meta, costos, segundos) -> dict:
+def _resumen(plan, pl, prior, rango, obra, fam_zona, califica, meta, costos, segundos, comp) -> dict:
     antes, despues = int(pl["critico_antes"].sum()), int(pl["critico_despues"].sum())
     costo = int(plan["costo_estimado"].sum())
     prot = int(pl["pers_prot"].sum())
@@ -359,6 +380,7 @@ def _resumen(plan, pl, prior, rango, obra, fam_zona, califica, meta, costos, seg
         pz = plan[plan["id_zona"] == z]
         a, d = int(s["critico_antes"].sum()), int(s["critico_despues"].sum())
         pp, cz = int(s["pers_prot"].sum()), int(pz["costo_estimado"].sum())
+        cas = s["nivel"].isin(["crítico", "alto"])
         zonas.append({
             "id_zona": z, "posicion": rango[z], "prioridad": round(float(prior[z]), 2), "tipo_amenaza": fam_zona.get(z),
             "inmuebles": len(s), "criticos_antes": a, "criticos_despues": d, "reduccion_pct": _pct(a, d),
@@ -367,7 +389,23 @@ def _resumen(plan, pl, prior, rango, obra, fam_zona, califica, meta, costos, seg
             "costo_por_persona_protegida": round(cz / pp) if pp else None,
             "zona_con_obra": bool(obra[z]["costo"]), "obra": obra[z]["obra"],
             "obra_cantidad": round(obra[z]["cantidad"], 1) if obra[z]["cantidad"] else None,
-            "obra_unidad": obra[z]["unidad"], "obra_costo": int(round(obra[z]["costo"])), "alerta_costo": None})
+            "obra_unidad": obra[z]["unidad"], "obra_costo": int(round(obra[z]["costo"])), "alerta_costo": None,
+            "justificacion": {
+                "riesgo_ponderado": round(float(comp.at[z, "riesgo_ponderado"]), 2),
+                "eventos": int(round(float(comp.at[z, "eventos"]))),
+                "aporte_eventos": round(float(comp.at[z, "aporte_eventos"]), 2),
+                "prioridad": round(float(prior[z]), 2),
+                "por_nivel": {n: int((s["nivel"] == n).sum()) for n in ("crítico", "alto", "medio", "bajo")},
+                "puntaje_medio": round(float(s["puntaje"].mean()), 1), "puntaje_max": round(float(s["puntaje"].max()), 1),
+                "califica_obra": bool(califica.get(z, False)), "zonas_total": len(rango)},
+            "poblacion": {
+                "personas": int(round(s["num_personas"].sum())),
+                "personas_critico_alto": int(round(s.loc[cas, "num_personas"].sum())),
+                "vulnerables_critico_alto": int(round(s.loc[cas, "vulnerables"].sum())),
+                "menores_cinco_critico_alto": int(round(s.loc[cas, "menores_5"].sum())),
+                "adultos_mayores_critico_alto": int(round(s.loc[cas, "adultos_mayores"].sum())),
+                "discapacidad_critico_alto": int(round(s.loc[cas, "personas_discapacidad"].sum())),
+                "personas_protegidas": pp, "vulnerables_protegidos": int(round(s["vul_prot"].sum()))}})
     mvr = []
     for z in sorted(rango, key=rango.get):
         s = pl[pl["id_zona"] == z]
@@ -378,7 +416,8 @@ def _resumen(plan, pl, prior, rango, obra, fam_zona, califica, meta, costos, seg
         cpi_mit = round(costo_mit / len(r2)) if len(r2) else None
         cpi_reub = int(costos["reubicacion"]["cop"])
         veces = round(cpi_mit / cpi_reub, 1) if cpi_mit and cpi_mit > cpi_reub else None
-        alerta = f"mitigar cuesta {veces} veces más que reubicar por inmueble" if veces else None
+        alerta = (f"mitigar cuesta {str(veces).replace('.', ',')} veces más que reubicar por inmueble"
+                  if veces else None)
         mvr.append({"id_zona": z, "inmuebles_reubicar": len(r1), "costo_reubicar": int(cpi_reub * len(r1)),
                     "inmuebles_mitigar": len(r2), "costo_mitigar": costo_mit, "costo_por_inmueble_mitigar": cpi_mit,
                     "costo_si_se_reubicara_lo_mitigado": int(cpi_reub * len(r2)),
@@ -388,6 +427,7 @@ def _resumen(plan, pl, prior, rango, obra, fam_zona, califica, meta, costos, seg
                 zz["alerta_costo"] = alerta
     cost_medida = {k: int(plan[k].sum()) for k in ("costo_reubicacion", "costo_mejoramiento", "costo_obra", "costo_visitas")}
     return {
+        "version": VERSION_RESUMEN,
         "fecha": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "segundos": round(segundos, 2),
         "totales": {
@@ -475,6 +515,7 @@ def calcular_desde_csv(directorio: Path = DIR_PROCESADOS, costos: dict | None = 
 COLUMNAS_TABLA = ["orden", "id_zona", "medida", "regla", "inmuebles", "personas", "personas_vulnerables",
                   "criticos_antes", "criticos_despues", "costo_estimado"]
 CLAVE_PLAN_META = "plan_meta"
+CLAVE_PLAN_INMUEBLES = "plan_inmuebles"  # id_inmueble -> [regla, medida, nivel_despues, puntaje_despues]
 
 
 def sembrar_seguimiento(db: Session, estados: dict[str, str]) -> int:
@@ -491,7 +532,7 @@ def sembrar_seguimiento(db: Session, estados: dict[str, str]) -> int:
     return len(nuevos)
 
 
-def guardar_plan(db: Session, plan: pd.DataFrame, directorio: Path | None = DIR_PROCESADOS) -> None:
+def guardar_plan(db: Session, plan: pd.DataFrame, directorio: Path | None = DIR_SALIDAS) -> None:
     """Reemplaza plan_prevencion, guarda el resumen en `parametros` ('plan_meta'), siembra el seguimiento y quita la
     marca de «plan desactualizado», todo en una transacción. Con `directorio` escribe plan_prevencion.csv y
     plan_meta.json (solo agregados)."""
@@ -504,6 +545,12 @@ def guardar_plan(db: Session, plan: pd.DataFrame, directorio: Path | None = DIR_
     db.execute(delete(m.Parametro).where(m.Parametro.clave == CLAVE_PLAN_DESACTUALIZADO))
     resumen = plan.attrs["resumen"]
     db.merge(m.Parametro(clave=CLAVE_PLAN_META, valor=resumen))
+    por_inmueble = plan.attrs.get("inmuebles")
+    if por_inmueble is not None:  # medida y efecto por inmueble (para la lista y la ficha); sin datos de hogares
+        db.merge(m.Parametro(clave=CLAVE_PLAN_INMUEBLES, valor={
+            str(r.id_inmueble): [r.regla, r.medida, r.nivel_despues,
+                                 None if pd.isna(r.puntaje_despues) else round(float(r.puntaje_despues), 1)]
+            for r in por_inmueble.itertuples(index=False)}))
     sembrar_seguimiento(db, plan.attrs.get("seguimiento_inicial", {}))
     db.commit()
     if directorio is not None:

@@ -1,9 +1,15 @@
 // Panel de analista y administrador: barra superior fina con las vistas y, debajo, la vista activa.
 // En la vista Mapa, la barra lateral (capas, filtros, zonas) y el mapa a pantalla completa.
-// El administrador también tiene las vistas Usuarios y Alertas.
+// Analista y administrador tienen también Prioridad (lista de inmuebles por riesgo) y Plan (indicadores);
+// la ficha de un inmueble se abre como panel a la derecha desde la lista o desde el mapa.
+// El administrador además tiene las vistas Usuarios y Alertas.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SimularAlerta } from "../components/simularAlerta.jsx";
 import { MapaRiesgo } from "../components/mapaRiesgo.jsx";
+import { ListaPriorizada } from "../components/listaPriorizada.jsx";
+import { VistaPlan } from "../components/vistaPlan.jsx";
+import { VistaZonas } from "../components/vistaZonas.jsx";
+import { FichaInmueble } from "../components/fichaInmueble.jsx";
 import { GestionUsuarios } from "../components/gestionUsuarios.jsx";
 import { PuertaAviso } from "../components/avisoPrivacidad.jsx";
 import { useMovil } from "../components/panelLateral.jsx";
@@ -13,9 +19,13 @@ const ROLES = { administrador: "administrador", analista: "analista" };
 export function AdminLayout({ user, onLogout, onUserChange }) {
   const esAdmin = user.rol === "administrador";
   const vistas = esAdmin
-    ? [{ id: "mapa", nombre: "Mapa" }, { id: "usuarios", nombre: "Usuarios" }, { id: "alertas", nombre: "Alertas" }]
-    : [{ id: "mapa", nombre: "Mapa" }];
+    ? [{ id: "mapa", nombre: "Mapa" }, { id: "prioridad", nombre: "Prioridad" }, { id: "zonas", nombre: "Zonas" }, { id: "plan", nombre: "Plan" },
+      { id: "usuarios", nombre: "Usuarios" }, { id: "alertas", nombre: "Alertas" }]
+    : [{ id: "mapa", nombre: "Mapa" }, { id: "prioridad", nombre: "Prioridad" }, { id: "zonas", nombre: "Zonas" }, { id: "plan", nombre: "Plan" }];
   const [vista, setVista] = useState("mapa");
+  const [zonaInicial, setZonaInicial] = useState("");
+  const [ficha, setFicha] = useState(null); // id del inmueble cuya ficha está abierta
+  const disparador = useRef(null); // elemento que abrió la ficha, para devolverle el foco al cerrarla
   const actual = vistas.some((v) => v.id === vista) ? vista : "mapa";
   const enMapa = actual === "mapa";
 
@@ -31,6 +41,23 @@ export function AdminLayout({ user, onLogout, onUserChange }) {
     if (estabaAbierto.current && !cajon && movil) boton.current?.focus();
     estabaAbierto.current = cajon;
   }, [cajon, movil]);
+
+  const verInmueblesDeZona = useCallback((idZona) => {
+    setZonaInicial(idZona);
+    setFicha(null);
+    setVista("prioridad");
+  }, []);
+
+  const abrirFicha = useCallback((id, elemento) => {
+    disparador.current = elemento ?? document.activeElement;
+    setFicha(id);
+  }, []);
+  const cerrarFicha = useCallback(() => {
+    setFicha(null);
+    const el = disparador.current;
+    disparador.current = null;
+    if (el?.isConnected) el.focus();
+  }, []);
 
   // Al salir de la vista Mapa, el cajón se cierra.
   useEffect(() => {
@@ -50,7 +77,7 @@ export function AdminLayout({ user, onLogout, onUserChange }) {
                 {v.id === actual ? (
                   <span aria-current="page">{v.nombre}</span>
                 ) : (
-                  <button type="button" className="barra-vista" onClick={() => setVista(v.id)}>{v.nombre}</button>
+                  <button type="button" className="barra-vista" onClick={() => { setFicha(null); setVista(v.id); }}>{v.nombre}</button>
                 )}
               </li>
             ))}
@@ -80,16 +107,21 @@ export function AdminLayout({ user, onLogout, onUserChange }) {
       {enMapa ? (
         <section id="mapa" className="panel-cuerpo" aria-label="Mapa interactivo">
           <PuertaAviso user={user} onAceptado={onUserChange}>
-            <MapaRiesgo panelMovil={cajon} onPanelMovil={cambiarCajon} />
+            <MapaRiesgo panelMovil={cajon} onPanelMovil={cambiarCajon} onFicha={abrirFicha} />
           </PuertaAviso>
         </section>
       ) : (
         <section className="panel-vista" aria-label={vistas.find((v) => v.id === actual)?.nombre}>
           <PuertaAviso user={user} onAceptado={onUserChange}>
-            {actual === "usuarios" ? <GestionUsuarios /> : <SimularAlerta />}
+            {actual === "prioridad" && <ListaPriorizada onFicha={abrirFicha} zonaInicial={zonaInicial} />}
+            {actual === "zonas" && <VistaZonas onVerInmuebles={verInmueblesDeZona} />}
+            {actual === "plan" && <VistaPlan />}
+            {actual === "usuarios" && <GestionUsuarios />}
+            {actual === "alertas" && <SimularAlerta />}
           </PuertaAviso>
         </section>
       )}
+      {ficha && user.aviso_aceptado_en && <FichaInmueble id={ficha} onCerrar={cerrarFicha} />}
     </div>
   );
 }

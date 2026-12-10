@@ -21,7 +21,8 @@ def test_admin_solo_muestra_usuarios_al_administrador():
     assert 'const esAdmin = user.rol === "administrador"' in admin
     # Las vistas Usuarios y Alertas solo existen en la lista del administrador.
     assert re.search(r'esAdmin\s*\?\s*\[[^\]]*"usuarios"[^\]]*"alertas"', admin, re.S)
-    assert re.search(r':\s*\[\{ id: "mapa", nombre: "Mapa" \}\]', admin)
+    # El analista solo tiene Mapa, Prioridad y Plan (sin Usuarios ni Alertas).
+    assert re.search(r':\s*\[\{ id: "mapa", nombre: "Mapa" \}, \{ id: "prioridad"[^\]]*"plan"[^\]]*\}\];', admin)
 
 
 def test_roles_incluyen_ciudadano():

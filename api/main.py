@@ -4,6 +4,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 
 import logging
+import threading
 
 from cryptography.fernet import InvalidToken
 from fastapi import FastAPI, Request
@@ -13,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 
-from api import bitacora
+from api import bitacora, recalculo
 from api.config import ConfigError, Settings, get_settings
 from api.db import crear_esquema, crear_fabrica, crear_motor
 from api.modelos import Usuario
@@ -62,7 +63,9 @@ def _montar_frontend(app: FastAPI, settings: Settings) -> None:
         if ruta.startswith("api/") or ruta == "api":
             return JSONResponse({"detail": "Not Found"}, status_code=404)
         # Rutas desconocidas devuelven la página con 404 y la SPA muestra su pantalla de error.
-        return FileResponse(indice, status_code=200 if ruta in ("", "index.html") else 404)
+        # no-cache: tras un despliegue el navegador revalida y carga el bundle nuevo (los assets llevan hash).
+        return FileResponse(indice, status_code=200 if ruta in ("", "index.html") else 404,
+                            headers={"Cache-Control": "no-cache"})
 
     app.add_api_route("/{ruta:path}", interfaz, methods=["GET", "HEAD"], include_in_schema=False)
 
@@ -72,6 +75,28 @@ def _canario(settings: Settings) -> None:
     fernet = crear_fernet(settings)
     if descifrar(fernet, cifrar(fernet, "canario")) != "canario":
         raise ConfigError("La clave de cifrado no funciona.")
+
+
+def _falta_recalcular(fabrica) -> bool:
+    """True si hay inmuebles cargados pero faltan los resultados del modelo o el plan, o están marcados
+    como desactualizados (p. ej. tras un despliegue nuevo o una carga sin recálculo)."""
+    from sqlalchemy import func, select
+
+    from api import modelos as m
+    from api.carga import CLAVE_DESACTUALIZADO, CLAVE_PLAN_DESACTUALIZADO
+    from pipeline.plan import CLAVE_PLAN_META, VERSION_RESUMEN
+    with fabrica() as db:
+        if not db.scalar(select(func.count()).select_from(m.Inmueble)):
+            return False
+        sin_resultados = not db.scalar(select(func.count()).select_from(m.ResultadoRiesgo))
+        sin_plan = not db.scalar(select(func.count()).select_from(m.PlanPrevencion))
+        claves = {CLAVE_DESACTUALIZADO, CLAVE_PLAN_DESACTUALIZADO, "plan_inmuebles"}
+        presentes = set(db.scalars(select(m.Parametro.clave).where(m.Parametro.clave.in_(claves))))
+        meta = db.get(m.Parametro, CLAVE_PLAN_META)
+        if meta is not None and isinstance(meta.valor, dict) and meta.valor.get("version", 1) < VERSION_RESUMEN:
+            return True  # resumen guardado con un formato anterior
+        marcado = bool(presentes & {CLAVE_DESACTUALIZADO, CLAVE_PLAN_DESACTUALIZADO})
+        return sin_resultados or sin_plan or marcado or "plan_inmuebles" not in presentes
 
 
 def create_app(settings: Settings | None = None, *, crear_en_arranque: bool = True) -> FastAPI:
@@ -91,6 +116,13 @@ def create_app(settings: Settings | None = None, *, crear_en_arranque: bool = Tr
             crear_esquema(motor)
             crear_admin_inicial(fabrica, settings)
             bitacora.purgar(fabrica)
+            # Modelo y plan al arrancar si faltan (despliegue nuevo): en un hilo, para no retrasar el arranque
+            # ni el healthcheck. recalculo.ejecutar no propaga errores y usa su propio cerrojo.
+            try:
+                if _falta_recalcular(fabrica):
+                    threading.Thread(target=recalculo.ejecutar, args=("arranque",), daemon=True).start()
+            except Exception:
+                logger.exception("No se pudo comprobar si hace falta recalcular al arrancar")
         yield
         motor.dispose()
 

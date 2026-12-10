@@ -61,6 +61,12 @@ class InmuebleBasico(BaseModel):
     construccion_nueva: bool | None = None
     sin_visita: bool | None = None
     visita_tecnica_prioritaria: bool | None = None
+    # Riesgo y plan (solo si el modelo y el plan están vigentes; si no, None). Sin datos de hogares.
+    puntaje: float | None = None
+    nivel_riesgo: str | None = None
+    posicion: int | None = None
+    medida: str | None = None
+    regla_id: str | None = None
 
 
 class PoblacionSalida(BaseModel):
@@ -74,6 +80,24 @@ class PoblacionSalida(BaseModel):
 
 class InmuebleDetalle(InmuebleBasico):
     poblacion: PoblacionSalida | None = None
+    # Componentes del riesgo en escala 0 a 100, las 3 variables que más pesan y el efecto del plan.
+    amenaza: int | None = None
+    vuln_fisica: int | None = None
+    vuln_social: int | None = None
+    exposicion: int | None = None
+    top_variables: list[str] = []
+    regla_texto: str | None = None
+    nivel_despues: str | None = None
+    puntaje_despues: float | None = None
+
+
+class FiltrosInmuebles(BaseModel):
+    """Valores disponibles para los filtros de la lista priorizada."""
+    localidades: list[str]
+    barrios: list[str]
+    zonas: list[str]
+    tipos_amenaza: list[str]
+    niveles_riesgo: list[str]
 
 
 class PaginaInmuebles(BaseModel):

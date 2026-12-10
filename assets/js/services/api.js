@@ -94,6 +94,8 @@ export const obtenerEventos = (signal) => pedir("GET", "/api/capas/eventos.geojs
 export const obtenerInmuebles = (signal) => pedir("GET", "/api/capas/inmuebles.geojson", undefined, signal);
 // Riesgo medio por zona (componentes 0 a 100, puntaje y conteo por nivel): analista o administrador.
 export const obtenerRiesgoZonas = (signal) => pedir("GET", "/api/riesgo/zonas", undefined, signal);
+// Pesos w1/w2 y umbrales de nivel de la última corrida del modelo: analista o administrador.
+export const obtenerModeloRiesgo = (signal) => pedir("GET", "/api/riesgo/modelo", undefined, signal);
 
 // Vista ciudadana (sin sesión): agregados con conteos ocultos y consulta por dirección.
 // Un 429 llega como ApiError con el texto de `detail` del servidor (ver `pedir`).
@@ -114,3 +116,19 @@ export const simularAlerta = (datos) => pedir("POST", "/api/admin/simular-alerta
 export const listarUsuarios = (signal) => pedir("GET", "/api/admin/usuarios", undefined, signal);
 export const crearUsuario = (datos) => pedir("POST", "/api/admin/usuarios", datos);
 export const modificarUsuario = (id, cambios) => pedir("PATCH", `/api/admin/usuarios/${id}`, cambios);
+
+// Lista priorizada, ficha del inmueble y plan (analista o administrador). Nunca incluyen datos de hogares.
+// `filtros`: { localidad, barrio, id_zona, tipo_amenaza, nivel_riesgo, q, orden, limit, offset }; los vacíos se omiten.
+export function listarInmuebles(filtros, signal) {
+  const params = new URLSearchParams();
+  for (const [clave, valor] of Object.entries(filtros ?? {})) {
+    if (valor !== undefined && valor !== null && valor !== "") params.set(clave, String(valor));
+  }
+  return pedir("GET", `/api/inmuebles?${params}`, undefined, signal);
+}
+export const obtenerFiltrosInmuebles = (signal) => pedir("GET", "/api/inmuebles/filtros", undefined, signal);
+export const obtenerInmueble = (id, signal) => pedir("GET", `/api/inmuebles/${encodeURIComponent(id)}`, undefined, signal);
+export const obtenerSeguimiento = (id, signal) =>
+  pedir("GET", `/api/inmuebles/${encodeURIComponent(id)}/seguimiento`, undefined, signal);
+export const obtenerResumenPlan = (signal) => pedir("GET", "/api/plan/resumen", undefined, signal);
+export const obtenerPlan = (signal) => pedir("GET", "/api/plan", undefined, signal);

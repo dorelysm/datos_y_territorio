@@ -1,6 +1,6 @@
 # Plan de prevención (F2)
 
-Código: `pipeline/plan.py`. Se ejecuta con `python -m pipeline.plan` y, tras cada corrida del modelo, desde `api/recalculo.py` (mismo cerrojo, corrida ligera). Resultados: tabla `plan_prevencion`, `data/processed/plan_prevencion.csv` y `data/processed/plan_meta.json` (también en `parametros`, clave `plan_meta`). Solo agregados: nunca valores de hogares. Fuentes: `docs/referencias.md`.
+Código: `pipeline/plan.py`. Se ejecuta con `python -m pipeline.plan` y, tras cada corrida del modelo, desde `api/recalculo.py` (mismo cerrojo, corrida ligera). Resultados: tabla `plan_prevencion`, `data/salidas/plan_prevencion.csv` y `data/salidas/plan_meta.json` (también en `parametros`, clave `plan_meta`). Solo agregados: nunca valores de hogares. Fuentes: `docs/referencias.md`.
 
 ## Medida por inmueble
 
@@ -22,6 +22,8 @@ El puntaje se recalcula con los componentes del modelo, con los mismos pesos y u
 
 `prioridad = Σ puntaje × (1 + vulnerables / personas)` sobre sus inmuebles críticos y altos `+ 10 × eventos de la zona / máximo entre zonas`. Los vulnerables (menores de 5, adultos mayores, discapacidad) pesan hasta el doble. Orden de mayor a menor; las filas del plan van por zona y, dentro de ella, Reubicar, Mitigar, Vigilar, Comunicar. Cada fila es un grupo (zona × medida) con inmuebles, personas, vulnerables, críticos antes y después, y costo.
 
+El resumen (`/api/plan/resumen`, versión 2) agrega a cada zona `justificacion` (riesgo ponderado, eventos y su aporte, índice de prioridad, inmuebles por nivel, puntaje medio y máximo, si califica para obra y total de zonas) y `poblacion` (personas de la zona, en riesgo crítico o alto, vulnerables, menores de 5, adultos mayores y personas con discapacidad en ese riesgo, y personas protegidas). Son solo totales por zona; no incluyen datos de hogares. Si el resumen guardado es de una versión anterior, el arranque recalcula el plan.
+
 ## Meta de reducción e indicadores
 
 Por zona y en total: críticos antes y después, inmuebles que bajan de nivel, personas y personas vulnerables protegidas (en inmuebles que dejan de ser críticos o altos), y vulnerables en riesgo crítico o alto que quedan sin proteger.
@@ -34,7 +36,7 @@ Costos unitarios de `costos_referencia.csv`: reubicación y mejoramiento por viv
 - Inundación: longitud de los cauces de la zona dentro de ella; si no hay, la de cualquier cauce que cruce la zona; si tampoco, perímetro × 0,5. Canalización más 1 año de limpieza.
 - Incendio: franja cortafuego = 10 % del área de la zona.
 
-La obra solo se ejecuta (efecto y costo) en zonas que califican y tienen al menos un inmueble en R2. El costo de la obra se asigna al grupo Mitigar de la zona. Se reporta el total, por medida, por zona, por persona protegida y, por zona, mitigar vs. reubicar (costo por inmueble de cada opción; solo R2, sin el mejoramiento individual de R2b). Si mitigar cuesta más que reubicar por inmueble, la zona lleva `alerta_costo` (p. ej. «mitigar cuesta 7.2 veces más que reubicar por inmueble»); con estos costos de referencia ocurre en 10 de las 11 zonas con obra, sobre todo en inundación, donde la canalización domina.
+La obra solo se ejecuta (efecto y costo) en zonas que califican y tienen al menos un inmueble en R2. El costo de la obra se asigna al grupo Mitigar de la zona. Se reporta el total, por medida, por zona, por persona protegida y, por zona, mitigar vs. reubicar (costo por inmueble de cada opción; solo R2, sin el mejoramiento individual de R2b). Si mitigar cuesta más que reubicar por inmueble, la zona lleva `alerta_costo` (p. ej. «mitigar cuesta 7,2 veces más que reubicar por inmueble»); con estos costos de referencia ocurre en 10 de las 11 zonas con obra, sobre todo en inundación, donde la canalización domina.
 
 ## Sensibilidad al supuesto de la obra
 
