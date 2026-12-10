@@ -1,72 +1,95 @@
-// Panel de analista y administrador: cabecera, mapa interactivo y Edificio García.
-// Las herramientas de administración llegan después.
-import { useState } from "react";
+// Panel de analista y administrador: barra superior fina con las vistas y, debajo, la vista activa.
+// En la vista Mapa, la barra lateral (capas, filtros, zonas) y el mapa a pantalla completa.
+// El administrador también tiene las vistas Usuarios y Alertas.
+import { useCallback, useEffect, useRef, useState } from "react";
 import { SimularAlerta } from "../components/simularAlerta.jsx";
 import { MapaRiesgo } from "../components/mapaRiesgo.jsx";
 import { GestionUsuarios } from "../components/gestionUsuarios.jsx";
 import { PuertaAviso } from "../components/avisoPrivacidad.jsx";
+import { useMovil } from "../components/panelLateral.jsx";
 
 const ROLES = { administrador: "administrador", analista: "analista" };
 
 export function AdminLayout({ user, onLogout, onUserChange }) {
   const esAdmin = user.rol === "administrador";
+  const vistas = esAdmin
+    ? [{ id: "mapa", nombre: "Mapa" }, { id: "usuarios", nombre: "Usuarios" }, { id: "alertas", nombre: "Alertas" }]
+    : [{ id: "mapa", nombre: "Mapa" }];
   const [vista, setVista] = useState("mapa");
-  const verUsuarios = esAdmin && vista === "usuarios";
+  const actual = vistas.some((v) => v.id === vista) ? vista : "mapa";
+  const enMapa = actual === "mapa";
+
+  // Cajón de capas y filtros en pantallas angostas; al cerrarlo el foco vuelve al botón que lo abrió.
+  const [cajon, setCajon] = useState(false);
+  const boton = useRef(null);
+  const estabaAbierto = useRef(false);
+  const movil = useMovil();
+  const cambiarCajon = useCallback((abierto) => setCajon(abierto), []);
+
+  useEffect(() => {
+    // Solo se devuelve el foco si el cajón se cerró en pantalla angosta (no al agrandar la ventana).
+    if (estabaAbierto.current && !cajon && movil) boton.current?.focus();
+    estabaAbierto.current = cajon;
+  }, [cajon, movil]);
+
+  // Al salir de la vista Mapa, el cajón se cierra.
+  useEffect(() => {
+    if (!enMapa) setCajon(false);
+  }, [enMapa]);
+
   return (
     <div className="tablero">
-      <header className="tablero-cabecera">
-        <h1 className="tablero-marca">
+      <header className="barra">
+        <h1 className="barra-marca">
           <img src="/assets/images/logo.png" alt="Datos y Territorios" />
         </h1>
-        <div className="tablero-aviso">
-          <details className="perfil">
-            <summary aria-label={`Perfil del ${ROLES[user.rol] ?? "usuario"}`}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="8" r="4.5" />
-                <path d="M3 22c0-5 4-8 9-8s9 3 9 8z" />
-              </svg>
-            </summary>
-            <div className="perfil-menu">
-              <p>{user.username}</p>
-              <button type="button" className="boton" onClick={onLogout}>Cerrar sesión</button>
-            </div>
-          </details>
-        </div>
+        <nav className={`barra-vistas${vistas.length === 1 ? " barra-vistas-unica" : ""}`} aria-label="Vistas del panel">
+          <ul>
+            {vistas.map((v) => (
+              <li key={v.id}>
+                {v.id === actual ? (
+                  <span aria-current="page">{v.nombre}</span>
+                ) : (
+                  <button type="button" className="barra-vista" onClick={() => setVista(v.id)}>{v.nombre}</button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </nav>
+        {/* Sin el aviso aceptado no hay panel que abrir. */}
+        {enMapa && user.aviso_aceptado_en && (
+          <button ref={boton} type="button" className="barra-cajon" aria-expanded={cajon} aria-controls="panel-lateral"
+            onClick={() => cambiarCajon(!cajon)}>
+            Capas y filtros
+          </button>
+        )}
+        <details className="perfil">
+          <summary aria-label={`Perfil del ${ROLES[user.rol] ?? "usuario"}`}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4.5" />
+              <path d="M3 22c0-5 4-8 9-8s9 3 9 8z" />
+            </svg>
+          </summary>
+          <div className="perfil-menu">
+            <p>{user.username}</p>
+            <button type="button" className="boton" onClick={onLogout}>Cerrar sesión</button>
+          </div>
+        </details>
       </header>
 
-      {esAdmin && (
-        <nav className="usuarios-tabs" aria-label="Secciones del panel">
-          <button type="button" className="boton" aria-pressed={vista === "mapa"} onClick={() => setVista("mapa")}>Mapa</button>
-          <button type="button" className="boton" aria-pressed={vista === "usuarios"} onClick={() => setVista("usuarios")}>Usuarios</button>
-        </nav>
-      )}
-
-      {verUsuarios ? (
-        <PuertaAviso user={user} onAceptado={onUserChange}>
-          <GestionUsuarios />
-        </PuertaAviso>
+      {enMapa ? (
+        <section id="mapa" className="panel-cuerpo" aria-label="Mapa interactivo">
+          <PuertaAviso user={user} onAceptado={onUserChange}>
+            <MapaRiesgo panelMovil={cajon} onPanelMovil={cambiarCajon} />
+          </PuertaAviso>
+        </section>
       ) : (
-        <>
-          <section id="mapa" className="mapa" aria-label="Mapa interactivo">
-            <PuertaAviso user={user} onAceptado={onUserChange}>
-              <MapaRiesgo />
-            </PuertaAviso>
-          </section>
-
-          {esAdmin && (
-            <PuertaAviso user={user} onAceptado={onUserChange}>
-              <SimularAlerta />
-            </PuertaAviso>
-          )}
-        </>
+        <section className="panel-vista" aria-label={vistas.find((v) => v.id === actual)?.nombre}>
+          <PuertaAviso user={user} onAceptado={onUserChange}>
+            {actual === "usuarios" ? <GestionUsuarios /> : <SimularAlerta />}
+          </PuertaAviso>
+        </section>
       )}
-
-      <img className="tablero-edificio" src="/assets/images/edificio-garcia.png" alt="" />
-
-      <svg className="colinas" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true">
-        <path className="colina-mostaza" d="M0 90C180 10 360 40 540 100S900 170 1100 90s280-50 340-20v130H0Z" />
-        <path className="colina-beige" d="M0 150c200-60 380-20 560 10s330 20 520-30 280-30 360 10v60H0Z" />
-      </svg>
     </div>
   );
 }

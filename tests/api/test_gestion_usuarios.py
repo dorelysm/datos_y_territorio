@@ -1,6 +1,7 @@
 """Pantalla de gestión de usuarios del administrador: comprobaciones sobre el texto fuente."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 JS = Path(__file__).resolve().parents[2] / "assets" / "js"
@@ -18,8 +19,9 @@ def test_admin_solo_muestra_usuarios_al_administrador():
     admin = (JS / "layouts" / "admin.jsx").read_text(encoding="utf-8")
     assert "<GestionUsuarios" in admin
     assert 'const esAdmin = user.rol === "administrador"' in admin
-    assert "verUsuarios = esAdmin &&" in admin
-    assert "{esAdmin && (" in admin  # las pestañas solo se pintan para el administrador
+    # Las vistas Usuarios y Alertas solo existen en la lista del administrador.
+    assert re.search(r'esAdmin\s*\?\s*\[[^\]]*"usuarios"[^\]]*"alertas"', admin, re.S)
+    assert re.search(r':\s*\[\{ id: "mapa", nombre: "Mapa" \}\]', admin)
 
 
 def test_roles_incluyen_ciudadano():

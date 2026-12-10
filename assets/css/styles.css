@@ -263,57 +263,84 @@ body.pagina-admin app .contenido {
   --panel: #e5cd73;
   --colina: #a38a2c;
   --beige: #f2e3b3;
+  --barra: 3.25rem;
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  height: 100svh;
-  min-height: 30rem;
-  padding: 0.75rem;
+  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background:
     repeating-conic-gradient(at 50% 50%, rgba(229, 205, 115, 0.13) 0deg 5deg, transparent 5deg 15deg),
     var(--fondo-panel);
 }
 
-.tablero-cabecera {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  justify-content: space-between;
-  gap: 0.5rem;
-  /* por encima del mapa, para que el menú del perfil no quede tapado */
+/* ----- Barra superior (la vista actual y el perfil) ----- */
+.barra {
   position: relative;
-  z-index: 3;
+  z-index: 1200;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  height: var(--barra);
+  padding: 0 0.5rem;
+  background: var(--vinotinto-oscuro);
+  border-bottom: 2px solid var(--colina);
 }
 
-.tablero-marca,
-.tablero-aviso {
+.barra-marca {
   display: flex;
   align-items: center;
-  min-height: 3rem;
+  padding: 0.2rem 0.5rem;
   border-radius: 6px;
   background: var(--beige);
 }
 
-.tablero-marca {
-  margin: 0;
-  padding: 0.5rem 0.75rem;
-}
-
-.tablero-marca img {
+.barra-marca img {
   display: block;
-  width: clamp(130px, 38vw, 260px);
+  height: 1.9rem;
+  width: auto;
 }
 
-.tablero-aviso {
-  gap: 0.75rem;
-  margin-left: auto;
-  padding: 0.25rem 0.35rem 0.25rem 0.75rem;
+.barra-vistas {
+  margin-right: auto;
+}
+
+.barra-vistas ul {
+  display: flex;
+  gap: 1rem;
+  list-style: none;
+}
+
+.barra-vistas [aria-current="page"] {
+  padding: 0.25rem 0.1rem;
+  border-bottom: 3px solid var(--crema);
+  color: var(--beige);
   font-family: "Artisual Deco", Georgia, serif;
+  font-size: 1rem;
   letter-spacing: 0.12em;
-  font-size: clamp(0.75rem, 3vw, 1.15rem);
+}
+
+.barra-cajon {
+  display: none;
+  border: 2px solid var(--crema);
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+  background: transparent;
+  color: var(--beige);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.barra-cajon:focus-visible,
+.panel-plegar:focus-visible {
+  outline: 3px solid var(--crema);
+  outline-offset: 2px;
 }
 
 .perfil {
@@ -326,7 +353,7 @@ body.pagina-admin app .contenido {
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 50%;
-  background: var(--fondo-panel);
+  background: var(--beige);
   list-style: none;
   cursor: pointer;
 }
@@ -336,18 +363,18 @@ body.pagina-admin app .contenido {
 }
 
 .perfil summary:focus-visible {
-  outline: 2px solid var(--colina);
+  outline: 3px solid var(--crema);
   outline-offset: 2px;
 }
 
 .perfil svg {
   width: 1.35rem;
-  fill: var(--beige);
+  fill: var(--vinotinto);
 }
 
 .perfil-menu {
   position: absolute;
-  top: calc(100% + 0.75rem);
+  top: calc(100% + 0.5rem);
   right: 0;
   display: grid;
   gap: 0.5rem;
@@ -362,33 +389,306 @@ body.pagina-admin app .contenido {
   text-align: center;
 }
 
-.mapa {
-  position: relative;
-  z-index: 1;
+/* ----- Vistas que no son el mapa (usuarios, alertas): ocupan el cuerpo y se desplazan por dentro ----- */
+.barra-vista {
+  padding: 0.25rem 0.1rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--beige);
+  font-family: "Artisual Deco", Georgia, serif;
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.barra-vista:hover {
+  border-bottom-color: var(--mostaza);
+}
+
+.barra-vista:focus-visible {
+  outline: 3px solid var(--crema);
+  outline-offset: 2px;
+}
+
+.panel-vista {
   flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 1rem;
+}
+
+/* ----- Cuerpo: barra lateral + mapa ----- */
+.panel-cuerpo {
   display: flex;
-  flex-direction: column;
+  flex: 1;
   min-height: 0;
   padding: 0.5rem;
+}
+
+.panel-grid {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: 20rem minmax(0, 1fr);
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 0;
+}
+
+.panel-grid[data-plegado="true"] {
+  grid-template-columns: 3rem minmax(0, 1fr);
+}
+
+.panel-lateral {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   overflow: hidden;
   border: 3px solid var(--colina);
-  border-radius: 2rem;
-  background: var(--panel);
-}
-
-.mapa-contenido {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.4rem;
-  min-height: 0;
-  overflow-y: auto;
+  border-radius: 12px;
+  background: var(--beige);
+  color: var(--vinotinto-oscuro);
   font-family: Inter, "Segoe UI", system-ui, sans-serif;
   font-size: 0.8125rem;
-  color: var(--texto-input);
 }
 
-/* El mapa necesita una altura explícita: se reparte lo que sobra, con un mínimo para móvil. */
+.panel-lateral[hidden],
+.panel-cuerpo-lateral[hidden],
+.panel-pie[hidden] {
+  display: none;
+}
+
+.panel-plegar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  border: 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--vinotinto);
+  color: var(--amarillo-claro);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.panel-plegar:hover {
+  background: var(--vinotinto-oscuro);
+}
+
+.panel-plegar-icono {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.panel-lateral[data-plegado="true"] .panel-plegar {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.panel-cuerpo-lateral {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.25rem 0.6rem 0.5rem;
+}
+
+/* Edificio García al pie de la barra lateral: decoración, nunca encima de los controles. */
+/* El pie cede su alto antes que las secciones (flex-shrink muy alto) y vuelve a crecer al cerrarlas. */
+.panel-pie {
+  position: relative;
+  display: flex;
+  flex: 0 100 auto;
+  align-items: flex-end;
+  justify-content: flex-end;
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.panel-pie .colinas {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 70%;
+}
+
+.panel-edificio {
+  position: relative;
+  display: block;
+  flex: none;
+  width: min(11rem, 60%);
+  height: auto;
+  margin: 0.5rem 0.5rem 0 0;
+  object-fit: contain;
+  object-position: bottom;
+}
+
+.colina-mostaza {
+  fill: var(--colina);
+}
+
+.colina-beige {
+  fill: #e8d594;
+}
+
+@media (max-height: 700px) {
+  .panel-pie {
+    display: none;
+  }
+}
+
+.panel-seccion {
+  border-bottom: 1px solid var(--colina);
+}
+
+.panel-seccion > summary {
+  padding: 0.6rem 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.panel-seccion > summary:focus-visible,
+.mapa-tabla summary:focus-visible,
+.mapa-tabla-scroll:focus-visible,
+.zona-boton:focus-visible,
+.leyenda-boton:focus-visible {
+  outline: 2px solid var(--vinotinto);
+  outline-offset: 2px;
+}
+
+.panel-seccion-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  padding: 0.1rem 0.25rem 0.75rem;
+}
+
+.resumen-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+}
+
+.resumen-chips li {
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: var(--crema);
+}
+
+.capas-lista,
+.zonas-lista {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  list-style: none;
+}
+
+/* Interruptor: una casilla con rol "switch" y una pista dibujada con CSS. */
+.interruptor {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 1.75rem;
+  cursor: pointer;
+}
+
+.interruptor input {
+  position: absolute;
+  left: 0;
+  width: 2.25rem;
+  height: 1.3rem;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.interruptor-pista {
+  position: relative;
+  flex: none;
+  width: 2.25rem;
+  height: 1.3rem;
+  border: 2px solid var(--vinotinto);
+  border-radius: 999px;
+  background: #fff8e0;
+}
+
+.interruptor-pista::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: var(--vinotinto);
+}
+
+.interruptor input:checked + .interruptor-pista {
+  background: var(--vinotinto);
+}
+
+.interruptor input:checked + .interruptor-pista::after {
+  left: calc(100% - 0.8rem - 2px);
+  background: var(--amarillo-claro);
+}
+
+.interruptor input:focus-visible + .interruptor-pista {
+  outline: 3px solid var(--vinotinto);
+  outline-offset: 2px;
+}
+
+.zona-boton {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 0.5rem;
+  width: 100%;
+  border: 1px solid var(--colina);
+  border-radius: 6px;
+  padding: 0.4rem 0.55rem;
+  background: #fff8e0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.zona-boton:hover {
+  background: var(--amarillo-claro);
+}
+
+.zona-nombre {
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+.zona-meta {
+  grid-column: 1;
+  font-size: 0.75rem;
+}
+
+.zona-eventos {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.panel-velo {
+  display: none;
+}
+
+/* ----- Mapa: reglas compartidas (también las usa la vista ciudadana) ----- */
 .mapa-marco {
   position: relative;
   flex: 1;
@@ -530,7 +830,103 @@ body.pagina-admin app .contenido {
   background: var(--beige);
 }
 
-.mapa-leyenda .muestra.evento {
+
+/* ----- Mapa ----- */
+.panel-grid > .mapa-marco {
+  position: relative;
+  flex: none;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 3px solid var(--colina);
+  border-radius: 12px;
+  background: var(--beige);
+}
+
+.panel-lateral .mapa-aviso {
+  margin: 0.5rem 0 0;
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  background: var(--crema);
+  color: var(--vinotinto-oscuro);
+}
+
+/* Leyenda: control de Leaflet abajo a la izquierda; solo las capas activas, se pliega con el botón. */
+.leyenda-flotante {
+  display: flex;
+  flex-direction: column;
+  max-width: min(30rem, calc(100vw - 2rem));
+  max-height: min(18rem, 40vh);
+  border: 2px solid var(--colina);
+  border-radius: 8px;
+  background: rgba(242, 227, 179, 0.96);
+  color: var(--vinotinto-oscuro);
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-size: 0.75rem;
+}
+
+.leyenda-boton {
+  border: 0;
+  padding: 0.25rem 0.6rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.leyenda-contenido {
+  display: grid;
+  gap: 0.3rem;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0 0.6rem 0.4rem;
+}
+
+@media (min-width: 900px) {
+  .leyenda-contenido {
+    grid-template-columns: repeat(2, minmax(9rem, 14rem));
+    align-items: start;
+    gap: 0.4rem 1.25rem;
+  }
+}
+
+.leyenda-contenido ul {
+  display: grid;
+  gap: 0.15rem;
+  list-style: none;
+}
+
+.leyenda-contenido li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.leyenda-contenido .muestra {
+  flex: none;
+  display: inline-block;
+  width: 1rem;
+  height: 0.7rem;
+  border: 1px solid var(--texto-input);
+}
+
+.leyenda-contenido .muestra.linea {
+  height: 0;
+  border-width: 3px 0 0;
+}
+
+.leyenda-contenido .muestra.punto {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--texto-input);
+}
+
+.leyenda-contenido .muestra.evento {
   width: 0.85rem;
   height: 0.85rem;
   border: 3px solid;
@@ -538,45 +934,56 @@ body.pagina-admin app .contenido {
   background: #fff;
 }
 
-.mapa-filtros {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 0.25rem 1.25rem;
-  margin: 0;
-  padding: 0.25rem 0.6rem 0.4rem;
-  border: 0;
+/* ----- Tablas (alternativa en texto) ----- */
+.panel-lateral .mapa-tabla {
   border-radius: 6px;
-  background: var(--beige);
+  background: #fff8e0;
 }
 
-.mapa-filtros legend {
-  padding: 0 0.25rem;
+.panel-lateral .mapa-tabla summary {
+  padding: 0.4rem 0.6rem;
   font-weight: 700;
+  cursor: pointer;
 }
 
-.mapa-filtros-tipos,
-.mapa-filtros-anios {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
+.panel-lateral .mapa-tabla-scroll {
+  max-height: 16rem;
+  overflow: auto;
+  padding: 0 0.6rem 0.5rem;
 }
 
-.mapa-filtros-grupo {
-  display: flex;
-  flex-direction: column;
+.panel-lateral .mapa-tabla table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
 }
 
-.mapa-filtros label {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
+.panel-lateral .mapa-tabla caption {
+  padding: 0.25rem 0;
+  text-align: left;
 }
 
-.mapa-filtros select {
-  margin-left: 0.3rem;
-  font: inherit;
-  color: var(--texto-input);
+.panel-lateral .mapa-tabla th,
+.panel-lateral .mapa-tabla td {
+  padding: 0.2rem 0.5rem;
+  border-bottom: 1px solid var(--colina);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.panel-lateral .mapa-tabla thead th {
+  position: sticky;
+  top: 0;
+  background: #fff8e0;
+}
+
+/* ----- Filtros de eventos (en vertical) ----- */
+.mapa-filtros {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .mapa-filtros-botones {
@@ -585,12 +992,41 @@ body.pagina-admin app .contenido {
 }
 
 .mapa-filtros-botones .boton {
-  padding: 0.15rem 0.6rem;
+  padding: 0.2rem 0.75rem;
   font-size: 0.8125rem;
 }
 
+.mapa-filtros-tipos {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.mapa-filtros-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.mapa-filtros-anios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.mapa-filtros label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.mapa-filtros select {
+  margin-left: 0.2rem;
+  font: inherit;
+  color: var(--texto-input);
+}
+
 .mapa-filtros-conteo {
-  margin: 0 0 0 auto;
+  margin: 0;
   font-weight: 700;
 }
 
@@ -615,57 +1051,68 @@ body.pagina-admin app .contenido {
   }
 }
 
-.tablero-edificio {
-  position: absolute;
-  right: -1rem;
-  bottom: 0;
-  z-index: 2;
-  width: 9rem;
-  pointer-events: none;
-  user-select: none;
-}
-
-.colinas {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  z-index: -1;
-  width: 100%;
-  height: 22svh;
-}
-
-.colina-mostaza {
-  fill: var(--colina);
-}
-
-.colina-beige {
-  fill: var(--beige);
-}
-
-/* En móvil el mapa ocupa casi todo; abajo queda una franja para el edificio. */
-.tablero {
-  padding-bottom: 4.5rem;
-}
-
-@media (min-width: 768px) {
-  .tablero {
-    gap: 1.25rem;
-    padding: 1.5rem clamp(11rem, 20vw, 20rem) 3.5rem 1.5rem;
+/* En pantallas muy angostas el nombre de la vista se queda solo para lectores de pantalla, para que quepa el perfil. */
+@media (max-width: 420px) {
+  .barra {
+    gap: 0.4rem;
   }
 
-  .tablero-cabecera {
-    /* la barra de advertencia llega hasta el borde derecho de la pantalla */
-    margin-right: calc(1.5rem - clamp(11rem, 20vw, 20rem));
+  .barra-marca img {
+    height: 1.6rem;
   }
 
-  .mapa {
-    border-radius: 3rem;
+  .barra-vistas ul {
+    gap: 0.5rem;
   }
 
-  .tablero-edificio {
-    right: 0;
-    bottom: 1rem;
-    width: clamp(13rem, 26vw, 26rem);
+  .barra-vistas [aria-current="page"],
+  .barra-vista {
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+  }
+
+  .barra-vistas-unica {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .barra-cajon {
+    margin-left: auto;
+    padding-inline: 0.65rem;
+    font-size: 0.75rem;
+  }
+}
+
+/* ----- Pantallas angostas: la barra lateral pasa a ser un cajón sobre el mapa ----- */
+@media (max-width: 899px) {
+  .barra-cajon {
+    display: inline-block;
+  }
+
+  .panel-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel-lateral {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1100;
+    width: min(22rem, 90%);
+  }
+
+  .panel-velo {
+    position: absolute;
+    inset: 0;
+    z-index: 1090;
+    display: block;
+    border-radius: 12px;
+    background: rgba(60, 20, 15, 0.5);
   }
 }
 
