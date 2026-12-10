@@ -2219,6 +2219,40 @@ legend {
   margin: 0 0 0 0.5rem;
 }
 
+.leyenda-formulas {
+  margin-top: 0.4rem;
+  max-width: 24rem;
+}
+
+.leyenda-formulas > summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.leyenda-formulas h4 {
+  margin: 0.5rem 0 0.15rem;
+  font-size: 0.85rem;
+}
+
+.leyenda-formula {
+  margin: 0.15rem 0;
+}
+
+.leyenda-formula code {
+  display: block;
+  padding: 0.25rem 0.4rem;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.06);
+  font-size: 0.8rem;
+  white-space: normal;
+}
+
+.leyenda-formula-lista {
+  margin: 0.15rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.8rem;
+}
+
 /* ===== Vistas del analista: Prioridad, Plan y ficha del inmueble ===== */
 .vista {
   display: flex;

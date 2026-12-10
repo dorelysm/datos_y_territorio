@@ -94,6 +94,8 @@ export const obtenerEventos = (signal) => pedir("GET", "/api/capas/eventos.geojs
 export const obtenerInmuebles = (signal) => pedir("GET", "/api/capas/inmuebles.geojson", undefined, signal);
 // Riesgo medio por zona (componentes 0 a 100, puntaje y conteo por nivel): analista o administrador.
 export const obtenerRiesgoZonas = (signal) => pedir("GET", "/api/riesgo/zonas", undefined, signal);
+// Pesos w1/w2 y umbrales de nivel de la última corrida del modelo: analista o administrador.
+export const obtenerModeloRiesgo = (signal) => pedir("GET", "/api/riesgo/modelo", undefined, signal);
 
 // Vista ciudadana (sin sesión): agregados con conteos ocultos y consulta por dirección.
 // Un 429 llega como ApiError con el texto de `detail` del servidor (ver `pedir`).
