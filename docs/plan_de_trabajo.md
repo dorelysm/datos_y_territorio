@@ -85,7 +85,7 @@ Este plan reúne todo lo necesario para terminar "Datos y territorio" en los dos
 | T-39 | Mostrar la lista priorizada con filtros por localidad, barrio, zona y tipo de amenaza | FR-017 | Debe | T-25, T-36 | por asignar | [ ] |
 | T-40 | Mostrar la ficha del inmueble | FR-018 | Debe | T-25, T-36 | por asignar | [ ] |
 | T-41 | Mostrar la vista de plan e indicadores | FR-021 a FR-023 | Debe | T-20, T-36 | por asignar | [ ] |
-| T-42 | Crear la vista ciudadana sin inicio de sesión, con aviso de privacidad | FR-032, NFR-016 | Debe | T-30, T-36 | por asignar | [ ] |
+| T-42 | Crear la vista ciudadana sin inicio de sesión, con aviso de privacidad | FR-032, NFR-016 | Debe | T-30, T-36 | dorelysm | [x] |
 | T-43 | Agregar enlaces a los canales oficiales del Distrito | IR-007 | Debería | T-42 | por asignar | [ ] |
 | T-44 | Revisar la accesibilidad visual y el uso sin capacitación | NFR-011, NFR-012 | Debería | T-37, T-39, T-40, T-42 | por asignar | [ ] |
 | T-45 | Medir el tiempo de respuesta de las vistas y del procesamiento completo | NFR-001, NFR-002 | Debe | T-37, T-39 | por asignar | [ ] |

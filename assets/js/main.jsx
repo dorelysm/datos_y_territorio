@@ -6,15 +6,17 @@ import { Shell } from "./layouts/shell.jsx";
 import { LoginLayout } from "./layouts/login.jsx";
 import { HomeLayout } from "./layouts/home.jsx";
 import { AdminLayout } from "./layouts/admin.jsx";
+import { CiudadanoLayout } from "./layouts/ciudadano.jsx";
 import { NotFoundLayout } from "./layouts/notFound.jsx";
 import { Splash } from "./components/splash.jsx";
 import { logout, yo } from "./services/api.js";
 
 const STAR_MS = 1200;
 // Cualquier otra dirección muestra el error 404 (se ignora la parte de consulta ?a=b).
-const knownHashes = ["", "#", "#/", "#/inicio", "#/ingreso"];
+const knownHashes = ["", "#", "#/", "#/inicio", "#/ingreso", "#/ciudadano"];
 const knownPaths = ["/", "/index.html"];
 const isKnown = () => knownPaths.includes(location.pathname) && knownHashes.includes(location.hash.split("?")[0]);
+const isCitizen = () => location.hash.split("?")[0] === "#/ciudadano";
 const isAdmin = (user) => user?.rol === "administrador";
 // Analista y administrador ven el panel con el mapa; el técnico conserva la pantalla de inicio.
 const usesPanel = (user) => user?.rol === "administrador" || user?.rol === "analista";
@@ -55,14 +57,17 @@ function App() {
   }, []);
 
   const notFound = !isKnown();
-  const checking = user === undefined;
+  // La vista ciudadana es pública: se muestra con o sin sesión y no depende de /api/auth/yo.
+  const citizen = !notFound && isCitizen();
+  const checking = user === undefined && !citizen;
   const route = user ? "#/inicio" : "#/ingreso";
-  const viewName = notFound ? "404" : user ? (usesPanel(user) ? "admin" : "inicio") : "ingreso";
+  const viewName = notFound ? "404" : citizen ? "ciudadano" : user ? (usesPanel(user) ? "admin" : "inicio") : "ingreso";
 
   useLayoutEffect(() => {
     document.body.classList.toggle("pagina-404", notFound);
-    document.body.classList.toggle("pagina-admin", !notFound && usesPanel(user));
-    if (!notFound && !checking && location.hash !== route) history.replaceState(null, "", route);
+    document.body.classList.toggle("pagina-ciudadana", citizen);
+    document.body.classList.toggle("pagina-admin", !notFound && !citizen && usesPanel(user));
+    if (!notFound && !citizen && !checking && location.hash !== route) history.replaceState(null, "", route);
     // Nada se puede tocar mientras dura la intro o el destello del botón.
     root.inert = loading || starring;
   });
@@ -117,8 +122,9 @@ function App() {
 
   let view = null;
   if (notFound) view = <NotFoundLayout />;
+  else if (citizen) view = <CiudadanoLayout />;
   else if (checking) view = null;
-  else if (usesPanel(user)) view = <AdminLayout user={user} onLogout={endSession} />;
+  else if (usesPanel(user)) view = <AdminLayout user={user} onLogout={endSession} onUserChange={setUser} />;
   else if (user) view = <HomeLayout user={user} onUserChange={setUser} onLogout={endSession} />;
   else {
     view = (

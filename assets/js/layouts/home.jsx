@@ -1,6 +1,7 @@
 // Pantalla que se ve con la sesión iniciada. Los datos vienen de /api/auth/yo.
 import { useState } from "react";
 import { aceptarAviso } from "../services/api.js";
+import { TextoAviso } from "../components/avisoPrivacidad.jsx";
 
 export function HomeLayout({ user, onUserChange, onLogout }) {
   const [error, setError] = useState("");
@@ -28,6 +29,7 @@ export function HomeLayout({ user, onUserChange, onLogout }) {
         {!user.aviso_aceptado_en && (
           <>
             <p className="detalle">Aún no has aceptado el aviso de privacidad.</p>
+            <TextoAviso />
             <p className="error" role="alert">{error}</p>
             <button type="button" className="boton" onClick={accept} disabled={sending}>
               Aceptar aviso de privacidad

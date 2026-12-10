@@ -9,6 +9,7 @@ const fields = [
 
 export function LoginLayout({ draft, message, starring, onSuccess }) {
   return (
+    <div className="login-pila">
     <AuthForm
       title="INGRESA"
       fields={fields}
@@ -18,5 +19,9 @@ export function LoginLayout({ draft, message, starring, onSuccess }) {
       submitText="Iniciar sesión"
       onSubmit={async (data) => onSuccess(await login(data))}
     />
+    <p className="enlace-ciudadano">
+      <a href="#/ciudadano">Consultar el riesgo de mi zona sin iniciar sesión</a>
+    </p>
+    </div>
   );
 }
