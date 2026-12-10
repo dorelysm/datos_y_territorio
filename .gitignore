@@ -63,3 +63,9 @@ Hackaton Territorios Inteligentes - Reto Prevencion del Riesgo v3*.docx
 
 # --- Copias locales ---
 docs/srs/content.zip
+
+# App de campo (Pear)
+campo/**/node_modules
+
+# Usuarios locales del servidor Node anterior (ya no existe)
+data/users.json

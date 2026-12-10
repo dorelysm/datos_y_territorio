@@ -1,20 +1,86 @@
-// Comunicación con el servidor local, que guarda los datos en data/users.json.
-async function post(url, data) {
+// Comunicación con la API (misma origen). La sesión vive en una cookie HttpOnly;
+// el token CSRF solo se guarda en memoria y se envía en las peticiones que modifican datos.
+let csrfToken = null;
+
+class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const SIN_AVISO = ["/api/auth/login", "/api/auth/yo"];
+
+async function pedir(method, url, data) {
+  const headers = { Accept: "application/json" };
+  if (data !== undefined) headers["Content-Type"] = "application/json";
+  if (method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
+
   let response;
   try {
     response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
+      method,
+      headers,
+      credentials: "same-origin",
+      body: data === undefined ? undefined : JSON.stringify(data),
     });
   } catch {
-    throw new Error("No hay conexión con el servidor. Ejecuta: npm start");
+    throw new ApiError("No hay conexión con el servidor. Intenta de nuevo.", 0);
   }
 
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error || "Ocurrió un error. Intenta de nuevo.");
-  return body.user;
+  if (!response.ok) {
+    let message;
+    if (response.status === 429) {
+      const wait = Math.ceil(Number(response.headers.get("Retry-After")) / 60);
+      message = typeof body.detail === "string" ? body.detail : "Demasiados intentos. Espera un momento.";
+      if (wait > 0) message += ` (reintenta en ${wait} min)`;
+    } else if (response.status === 401) {
+      message = typeof body.detail === "string" ? body.detail : "Tu sesión terminó. Ingresa de nuevo.";
+    } else if (response.status === 403) {
+      message = "No tienes permiso para esta acción.";
+    } else if (response.status === 422) {
+      message = "Revisa los datos ingresados.";
+    } else {
+      message = typeof body.detail === "string" ? body.detail : "Ocurrió un error. Intenta de nuevo.";
+    }
+    if (response.status === 401 && !SIN_AVISO.includes(url)) {
+      csrfToken = null;
+      window.dispatchEvent(new CustomEvent("sesion-expirada"));
+    }
+    throw new ApiError(message, response.status);
+  }
+  return body;
 }
 
-export const register = (data) => post("/api/register", data);
-export const login = (data) => post("/api/login", data);
+function guardar(sesion) {
+  csrfToken = sesion.csrf_token;
+  return sesion.usuario;
+}
+
+export async function login({ username, password }) {
+  return guardar(await pedir("POST", "/api/auth/login", { username, password }));
+}
+
+// Devuelve el usuario de la sesión actual o null si no hay sesión.
+export async function yo() {
+  try {
+    return guardar(await pedir("GET", "/api/auth/yo"));
+  } catch (problem) {
+    if (problem.status === 401) {
+      csrfToken = null;
+      return null;
+    }
+    throw problem;
+  }
+}
+
+export async function logout() {
+  try {
+    await pedir("POST", "/api/auth/logout");
+  } finally {
+    csrfToken = null;
+  }
+}
+
+export const aceptarAviso = () => pedir("POST", "/api/auth/aceptar-aviso");
