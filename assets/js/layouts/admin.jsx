@@ -1,12 +1,17 @@
 // Panel de analista y administrador: cabecera, mapa interactivo y Edificio García.
 // Las herramientas de administración llegan después.
+import { useState } from "react";
 import { SimularAlerta } from "../components/simularAlerta.jsx";
 import { MapaRiesgo } from "../components/mapaRiesgo.jsx";
+import { GestionUsuarios } from "../components/gestionUsuarios.jsx";
 import { PuertaAviso } from "../components/avisoPrivacidad.jsx";
 
 const ROLES = { administrador: "administrador", analista: "analista" };
 
 export function AdminLayout({ user, onLogout, onUserChange }) {
+  const esAdmin = user.rol === "administrador";
+  const [vista, setVista] = useState("mapa");
+  const verUsuarios = esAdmin && vista === "usuarios";
   return (
     <div className="tablero">
       <header className="tablero-cabecera">
@@ -29,16 +34,31 @@ export function AdminLayout({ user, onLogout, onUserChange }) {
         </div>
       </header>
 
-      <section id="mapa" className="mapa" aria-label="Mapa interactivo">
-        <PuertaAviso user={user} onAceptado={onUserChange}>
-          <MapaRiesgo />
-        </PuertaAviso>
-      </section>
+      {esAdmin && (
+        <nav className="usuarios-tabs" aria-label="Secciones del panel">
+          <button type="button" className="boton" aria-pressed={vista === "mapa"} onClick={() => setVista("mapa")}>Mapa</button>
+          <button type="button" className="boton" aria-pressed={vista === "usuarios"} onClick={() => setVista("usuarios")}>Usuarios</button>
+        </nav>
+      )}
 
-      {user.rol === "administrador" && (
+      {verUsuarios ? (
         <PuertaAviso user={user} onAceptado={onUserChange}>
-          <SimularAlerta />
+          <GestionUsuarios />
         </PuertaAviso>
+      ) : (
+        <>
+          <section id="mapa" className="mapa" aria-label="Mapa interactivo">
+            <PuertaAviso user={user} onAceptado={onUserChange}>
+              <MapaRiesgo />
+            </PuertaAviso>
+          </section>
+
+          {esAdmin && (
+            <PuertaAviso user={user} onAceptado={onUserChange}>
+              <SimularAlerta />
+            </PuertaAviso>
+          )}
+        </>
       )}
 
       <img className="tablero-edificio" src="/assets/images/edificio-garcia.png" alt="" />
