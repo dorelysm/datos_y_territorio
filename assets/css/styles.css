@@ -1,3 +1,10 @@
+@font-face {
+  font-family: "Artisual Deco";
+  src: url("/assets/fonts/artisual-deco-black.otf") format("opentype");
+  font-weight: normal;
+  font-display: swap;
+}
+
 :root {
   --vinotinto: #782722;
   --vinotinto-oscuro: #5f1e1a;
@@ -6,6 +13,9 @@
   --crema: #ebd47a;
   --amarillo-claro: #f5df91;
   --texto-input: #4a1814;
+  /* Art déco (docs/diseno): Artisual Deco en títulos, botones y pestañas; geométrica del sistema en el texto */
+  --fuente-deco: "Artisual Deco", Futura, "Century Gothic", "Trebuchet MS", sans-serif;
+  --fuente-texto: Futura, "Century Gothic", "Segoe UI", system-ui, sans-serif;
 }
 
 * {
@@ -15,7 +25,7 @@
 }
 
 body {
-  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-family: var(--fuente-texto);
   color: var(--vinotinto);
 }
 
@@ -228,7 +238,7 @@ body:not(.pagina-404) .fondo::before {
 
 .deco .boton {
   border-radius: 2px;
-  font-family: "Artisual Deco", Georgia, serif;
+  font-family: var(--fuente-deco);
   font-size: 1.05rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -318,7 +328,7 @@ body.pagina-admin app .contenido {
   padding: 0.25rem 0.1rem;
   border-bottom: 3px solid var(--crema);
   color: var(--beige);
-  font-family: "Artisual Deco", Georgia, serif;
+  font-family: var(--fuente-deco);
   font-size: 1rem;
   letter-spacing: 0.12em;
 }
@@ -383,7 +393,7 @@ body.pagina-admin app .contenido {
   border: 2px solid var(--colina);
   border-radius: 6px;
   background: var(--beige);
-  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-family: var(--fuente-texto);
   font-size: 0.875rem;
   letter-spacing: normal;
   text-align: center;
@@ -396,7 +406,7 @@ body.pagina-admin app .contenido {
   border-bottom: 3px solid transparent;
   background: none;
   color: var(--beige);
-  font-family: "Artisual Deco", Georgia, serif;
+  font-family: var(--fuente-deco);
   font-size: 1rem;
   letter-spacing: 0.12em;
   cursor: pointer;
@@ -449,7 +459,7 @@ body.pagina-admin app .contenido {
   border-radius: 12px;
   background: var(--beige);
   color: var(--vinotinto-oscuro);
-  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-family: var(--fuente-texto);
   font-size: 0.8125rem;
 }
 
@@ -717,7 +727,7 @@ body.pagina-admin app .contenido {
   margin: 0;
   padding: 1rem;
   background: rgba(242, 227, 179, 0.85);
-  font-family: "Artisual Deco", Georgia, serif;
+  font-family: var(--fuente-deco);
   font-size: 1.05rem;
   letter-spacing: 0.1em;
   text-align: center;
@@ -861,7 +871,7 @@ body.pagina-admin app .contenido {
   border-radius: 8px;
   background: rgba(242, 227, 179, 0.96);
   color: var(--vinotinto-oscuro);
-  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-family: var(--fuente-texto);
   font-size: 0.75rem;
 }
 
@@ -1031,7 +1041,7 @@ body.pagina-admin app .contenido {
 }
 
 .mapa-popup {
-  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-family: var(--fuente-texto);
   font-size: 0.8125rem;
   color: #222;
 }
@@ -1225,7 +1235,7 @@ body.pagina-admin app .contenido {
 }
 
 .intro-carga p {
-  font-family: "Artisual Deco", Georgia, serif;
+  font-family: var(--fuente-deco);
   font-size: 1.5rem;
   letter-spacing: 0.3em;
 }
@@ -1299,8 +1309,7 @@ body.pagina-admin app .contenido {
 }
 
 h1 {
-  /* Geométrica de aire art déco, solo fuentes del sistema (sin descargas ni licencias) */
-  font-family: Futura, "Century Gothic", "Gill Sans", "Trebuchet MS", "Avenir Next", sans-serif;
+  font-family: var(--fuente-deco);
   text-transform: uppercase;
   font-size: 2rem;
   font-weight: normal;
@@ -2026,4 +2035,18 @@ body.pagina-ciudadana app .contenido {
   .usuarios-clave input {
     width: 100%;
   }
+}
+
+/* ===== Tipografía art déco en todos los títulos ===== */
+h2,
+h3,
+legend {
+  font-family: var(--fuente-deco);
+  font-weight: normal;
+  letter-spacing: 0.06em;
+}
+
+/* Leaflet trae Helvetica en popups, leyendas y controles */
+.leaflet-container {
+  font-family: var(--fuente-texto);
 }
