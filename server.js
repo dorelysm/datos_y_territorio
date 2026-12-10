@@ -1,4 +1,4 @@
-// Servidor local sin dependencias: entrega la página y guarda en data/users.json.
+// Servidor local: entrega la página compilada y guarda en data/users.json.
 import { createServer } from "node:http";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -7,8 +7,13 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const ASSETS = join(ROOT, "assets") + sep;
+const DIST = join(ROOT, "dist"); // lo genera "vite build"
+const BUILD = join(DIST, "build") + sep;
 const DATA_FILE = process.env.DATA_FILE || join(ROOT, "data", "users.json");
 const PORT = process.env.PORT || 3000;
+// Cuenta de administrador para la demo. Cambia la clave con la variable ADMIN_PASSWORD.
+const ADMIN_USER = "admin";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -84,6 +89,11 @@ function register(body) {
 }
 
 function login(body) {
+  // El registro solo admite documentos numéricos, así que nadie puede crear otro "admin".
+  if (text(body.documento) === ADMIN_USER && body.contrasena === ADMIN_PASSWORD) {
+    return { nombre: "Administrador", documento: ADMIN_USER, rol: "admin" };
+  }
+
   const database = readDatabase();
   const user = database.users.find((saved) => saved.documento === text(body.documento));
 
@@ -121,18 +131,18 @@ function sendJson(response, status, data) {
   response.end(JSON.stringify(data));
 }
 
-// Solo se publican index.html y la carpeta assets; data/ nunca se expone.
+// Solo se publican index.html, assets/ y el código compilado; data/ nunca se expone.
 // Cualquier otra dirección recibe index.html con estado 404 para mostrar la página de error.
 function sendFile(response, pathname) {
   const isHome = pathname === "/" || pathname === "/index.html";
-  let file = resolve(ROOT, `.${pathname}`);
+  let file = resolve(pathname.startsWith("/build/") ? DIST : ROOT, `.${pathname}`);
   let status = 200;
   let content;
   try {
-    if (!file.startsWith(ASSETS)) throw new Error("fuera de assets");
+    if (!file.startsWith(ASSETS) && !file.startsWith(BUILD)) throw new Error("archivo no público");
     content = readFileSync(file);
   } catch {
-    file = join(ROOT, "index.html");
+    file = join(DIST, "index.html");
     content = readFileSync(file);
     if (!isHome) status = 404;
   }

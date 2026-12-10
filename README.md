@@ -1,9 +1,16 @@
 # Territorio Previene: registro e inicio de sesión
 
-SPA en HTML, CSS y JavaScript, sin dependencias. Requiere Node.js 18 o superior.
+SPA en React (Vite) con un servidor en Node. Requiere Node.js 20.19 o superior.
 
 ```bash
-npm start
+npm install    # solo la primera vez
+npm start      # compila y levanta el servidor
+```
+
+Para agregar componentes de React Bits:
+
+```bash
+npx shadcn@latest add @react-bits/StarBorder-JS-CSS
 ```
 
 Abre http://localhost:3000 (abrir `index.html` con doble clic no funciona).
@@ -19,9 +26,9 @@ assets/
   fonts/                Tipografías
   images/               Imágenes
   js/
-    main.js             Rutas: decide qué layout mostrar
-    layouts/            shell, register, login, home
-    components/         authForm, tiles
+    main.jsx            Rutas: decide qué layout mostrar
+    layouts/            shell, register, login, home, admin, notFound
+    components/         authForm, tiles, splash, splitText, StarBorder
     services/           api (servidor), storage (navegador)
 ```
 

@@ -129,6 +129,433 @@ app {
   display: none;
 }
 
+/* ===== Edificio García (registro, ingreso e inicio) ===== */
+.garcia {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  z-index: 5;
+  width: min(100vw, 46svh);
+  height: auto;
+  translate: -50% 0;
+  /* tono cálido para que el verde azulado conviva con el vinotinto y la mostaza */
+  filter: sepia(0.18) drop-shadow(0 14px 18px rgba(60, 20, 15, 0.28));
+  pointer-events: none;
+  user-select: none;
+  animation: levantar 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes levantar {
+  from { opacity: 0; transform: translateY(3rem); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* En el error 404 se mantiene la torre; en el resto, el García. */
+.edificio,
+.pagina-404 .garcia {
+  display: none;
+}
+
+.pagina-404 .edificio {
+  display: block;
+}
+
+/* ===== Art déco ===== */
+/* Rayos de sol que nacen detrás de las baldosas */
+body:not(.pagina-404) .fondo::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 52%;
+  background: repeating-conic-gradient(
+    from -90deg at var(--sol, 50%) 100%,
+    rgba(245, 223, 145, 0.11) 0deg 4deg,
+    transparent 4deg 12deg
+  );
+}
+
+/* Abanico que corona la tarjeta */
+.abanico {
+  width: 9rem;
+  height: 3rem;
+  margin: 0 auto;
+  border: 2px solid var(--mostaza);
+  border-bottom: none;
+  border-radius: 9rem 9rem 0 0;
+  background:
+    radial-gradient(circle at 50% 100%, var(--vinotinto) 0 0.8rem, var(--mostaza) 0.8rem 1rem, transparent 1rem),
+    repeating-conic-gradient(from -90deg at 50% 100%, var(--mostaza) 0deg 6deg, var(--amarillo-claro) 6deg 18deg);
+}
+
+/* Doble marco con esquinas rectas */
+.deco .tarjeta {
+  position: relative;
+  border: 2px solid var(--mostaza);
+  border-radius: 4px;
+  padding: 1.75rem 2rem;
+  box-shadow:
+    0 0 0 5px var(--amarillo-claro),
+    0 0 0 7px var(--mostaza),
+    0 18px 30px rgba(60, 20, 15, 0.28);
+}
+
+.deco .tarjeta::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid var(--mostaza);
+  pointer-events: none;
+}
+
+/* Remate bajo el título: línea, rombo, línea */
+.deco h1::after {
+  content: "◆";
+  display: block;
+  width: 11rem;
+  margin: 0.5rem auto 0;
+  color: var(--vinotinto);
+  font: 0.9rem/1 serif;
+  background:
+    linear-gradient(var(--mostaza) 0 0) left center / 4.5rem 2px no-repeat,
+    linear-gradient(var(--mostaza) 0 0) right center / 4.5rem 2px no-repeat;
+}
+
+/* position: relative deja los campos y botones por encima del marco interior */
+.deco .campos input,
+.deco .tarjeta > .boton {
+  position: relative;
+  border-radius: 2px;
+}
+
+.deco .campos input {
+  border: 1px solid var(--mostaza);
+  border-left-width: 6px;
+  padding: 0 1rem;
+}
+
+.deco .boton {
+  border-radius: 2px;
+  font-family: "Artisual Deco", Georgia, serif;
+  font-size: 1.05rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.deco .tarjeta > .boton {
+  box-shadow: inset 0 0 0 2px var(--vinotinto), inset 0 0 0 3px var(--mostaza);
+}
+
+.deco .cambiar {
+  margin-top: 1.25rem;
+  border: 2px solid var(--mostaza);
+  border-radius: 4px;
+}
+
+/* ===== Administrador: panel con el mapa ===== */
+.pagina-admin .fondo,
+.pagina-admin .edificio,
+.pagina-admin .garcia,
+.pagina-admin .logo {
+  display: none;
+}
+
+body.pagina-admin app .contenido {
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+
+.tablero {
+  --fondo-panel: #752623;
+  --panel: #e5cd73;
+  --colina: #a38a2c;
+  --beige: #f2e3b3;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  height: 100svh;
+  min-height: 30rem;
+  padding: 0.75rem;
+  overflow: hidden;
+  background:
+    repeating-conic-gradient(at 50% 50%, rgba(229, 205, 115, 0.13) 0deg 5deg, transparent 5deg 15deg),
+    var(--fondo-panel);
+}
+
+.tablero-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0.5rem;
+  /* por encima del mapa, para que el menú del perfil no quede tapado */
+  position: relative;
+  z-index: 3;
+}
+
+.tablero-marca,
+.tablero-aviso {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  border-radius: 6px;
+  background: var(--beige);
+}
+
+.tablero-marca {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+}
+
+.tablero-marca img {
+  display: block;
+  width: clamp(130px, 38vw, 260px);
+}
+
+.tablero-aviso {
+  gap: 0.75rem;
+  margin-left: auto;
+  padding: 0.25rem 0.35rem 0.25rem 0.75rem;
+  font-family: "Artisual Deco", Georgia, serif;
+  letter-spacing: 0.12em;
+  font-size: clamp(0.75rem, 3vw, 1.15rem);
+}
+
+.perfil {
+  position: relative;
+}
+
+.perfil summary {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--fondo-panel);
+  list-style: none;
+  cursor: pointer;
+}
+
+.perfil summary::-webkit-details-marker {
+  display: none;
+}
+
+.perfil summary:focus-visible {
+  outline: 2px solid var(--colina);
+  outline-offset: 2px;
+}
+
+.perfil svg {
+  width: 1.35rem;
+  fill: var(--beige);
+}
+
+.perfil-menu {
+  position: absolute;
+  top: calc(100% + 0.75rem);
+  right: 0;
+  display: grid;
+  gap: 0.5rem;
+  width: max-content;
+  padding: 0.75rem;
+  border: 2px solid var(--colina);
+  border-radius: 6px;
+  background: var(--beige);
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-size: 0.875rem;
+  letter-spacing: normal;
+  text-align: center;
+}
+
+.mapa {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  border: 3px solid var(--colina);
+  border-radius: 2rem;
+  background: var(--panel);
+}
+
+.mapa p {
+  font-family: "Artisual Deco", Georgia, serif;
+  font-size: 1.25rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+
+.tablero-edificio {
+  position: absolute;
+  right: -1rem;
+  bottom: 0;
+  z-index: 2;
+  width: 9rem;
+  pointer-events: none;
+  user-select: none;
+}
+
+.colinas {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: 22svh;
+}
+
+.colina-mostaza {
+  fill: var(--colina);
+}
+
+.colina-beige {
+  fill: var(--beige);
+}
+
+/* En móvil el mapa ocupa casi todo; abajo queda una franja para el edificio. */
+.tablero {
+  padding-bottom: 4.5rem;
+}
+
+@media (min-width: 768px) {
+  .tablero {
+    gap: 1.25rem;
+    padding: 1.5rem clamp(11rem, 20vw, 20rem) 3.5rem 1.5rem;
+  }
+
+  .tablero-cabecera {
+    /* la barra de advertencia llega hasta el borde derecho de la pantalla */
+    margin-right: calc(1.5rem - clamp(11rem, 20vw, 20rem));
+  }
+
+  .mapa {
+    border-radius: 3rem;
+  }
+
+  .tablero-edificio {
+    right: 0;
+    bottom: 1rem;
+    width: clamp(13rem, 26vw, 26rem);
+  }
+}
+
+/* ===== Star Border: el botón conserva su forma mientras brilla ===== */
+.deco .tarjeta > .boton.star-border {
+  height: 2.5rem;
+  padding-block: 0;
+}
+
+/* ===== Intro ===== */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background:
+    repeating-conic-gradient(from -90deg at 50% 50%, rgba(168, 143, 44, 0.12) 0deg 5deg, transparent 5deg 15deg),
+    var(--amarillo-claro);
+  transition: opacity 0.4s ease;
+}
+
+.intro.saliendo {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.intro-logo,
+.intro-carga {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2rem;
+  width: min(520px, 85vw);
+}
+
+.intro-logo img {
+  width: 100%;
+  animation: crecer 0.45s ease-out both;
+}
+
+@keyframes crecer {
+  from { opacity: 0; scale: 0.85; }
+  to   { opacity: 1; scale: 1; }
+}
+
+.pista {
+  --lado: 44px;
+  position: relative;
+  width: 100%;
+  height: calc(var(--lado) * 1.42);
+  border-bottom: 2px solid var(--mostaza);
+}
+
+.rodante {
+  position: absolute;
+  bottom: calc(var(--lado) * 0.21);
+  left: 0;
+  width: var(--lado);
+  height: var(--lado);
+  background: var(--vinotinto);
+  border: 3px solid var(--mostaza);
+  animation: rodar var(--duracion-logo) linear both;
+}
+
+@keyframes rodar {
+  from { left: 0; rotate: 0deg; }
+  to   { left: calc(100% - var(--lado)); rotate: 720deg; }
+}
+
+.carga-baldosas {
+  display: flex;
+  gap: clamp(14px, 4vw, 30px);
+  padding: 20px 0;
+}
+
+.carga-baldosas span {
+  width: clamp(24px, 6vw, 42px);
+  aspect-ratio: 1;
+  background: var(--mostaza);
+  border: 2px solid var(--vinotinto);
+  rotate: 45deg;
+  animation: cargar 1s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.12s);
+}
+
+@keyframes cargar {
+  0%, 60%, 100% { translate: 0 0; background: var(--mostaza); }
+  30%           { translate: 0 -18px; background: var(--vinotinto); }
+}
+
+.carga-barra {
+  width: min(320px, 100%);
+  height: 10px;
+  padding: 2px;
+  border: 1px solid var(--vinotinto);
+}
+
+.carga-barra span {
+  display: block;
+  height: 100%;
+  background: var(--vinotinto);
+  transform-origin: left;
+  animation: llenar var(--duracion-carga) linear both;
+}
+
+@keyframes llenar {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+.intro-carga p {
+  font-family: "Artisual Deco", Georgia, serif;
+  font-size: 1.5rem;
+  letter-spacing: 0.3em;
+}
+
 /* ===== Error 404 ===== */
 .caja.caja-404 {
   max-width: 560px;
@@ -339,13 +766,32 @@ h1 {
     align-items: center;
     padding: 2.5rem 2rem;
   }
+
+  /* El García ocupa la izquierda y la tarjeta la derecha */
+  .garcia {
+    left: -3vw;
+    width: min(56vw, 100svh);
+    translate: none;
+  }
+
+  body:not(.pagina-404) .contenido {
+    margin-left: 50vw;
+  }
+
+  body:not(.pagina-404) .fondo {
+    --sol: 75%;
+  }
 }
 
 /* Respeta la opción "reducir movimiento" del sistema */
 @media (prefers-reduced-motion: reduce) {
   .baldosa,
   .caja,
-  .letra {
+  .letra,
+  .garcia,
+  .intro-logo img,
+  .rodante,
+  .carga-baldosas span {
     animation: none;
   }
 }
