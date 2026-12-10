@@ -1,6 +1,6 @@
 # Plan de prevención (F2)
 
-Código: `pipeline/plan.py`. Se ejecuta con `python -m pipeline.plan` y, tras cada corrida del modelo, desde `api/recalculo.py` (mismo cerrojo, corrida ligera). Resultados: tabla `plan_prevencion`, `data/processed/plan_prevencion.csv` y `data/processed/plan_meta.json` (también en `parametros`, clave `plan_meta`). Solo agregados: nunca valores de hogares. Fuentes: `docs/referencias.md`.
+Código: `pipeline/plan.py`. Se ejecuta con `python -m pipeline.plan` y, tras cada corrida del modelo, desde `api/recalculo.py` (mismo cerrojo, corrida ligera). Resultados: tabla `plan_prevencion`, `data/salidas/plan_prevencion.csv` y `data/salidas/plan_meta.json` (también en `parametros`, clave `plan_meta`). Solo agregados: nunca valores de hogares. Fuentes: `docs/referencias.md`.
 
 ## Medida por inmueble
 
